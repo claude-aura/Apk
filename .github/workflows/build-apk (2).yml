@@ -1,0 +1,85 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      # APK assinado com a chave fixa do projeto (app/keystore): cada build instala por cima do anterior
+      - name: Compilar APK
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      # Se der erro: só as linhas importantes, no "Summary" do run (fácil de printar/copiar)
+      - name: Resumo dos erros
+        if: failure()
+        run: |
+          {
+            echo "## Erros do build"
+            echo '```'
+            grep -E "^e: |error:|ERROR:|What went wrong|Execution failed|Could not " build.log | sed -E 's#file:///[^ ]*/com/atom/launcher/##' | head -60 || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar log completo (só se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+
+      - name: Renomear APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk dist/AtomLauncher.apk
+
+      # Artifacts (vem dentro de um .zip)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AtomLauncher-apk
+          path: dist/AtomLauncher.apk
+          if-no-files-found: error
+
+      # Aba Releases: .apk direto, sempre o build mais novo
+      - name: Publicar na aba Releases
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: "Atom Launcher - build #${{ github.run_number }}"
+          prerelease: true
+          files: dist/AtomLauncher.apk
+          overwrite_files: true
+
+      - name: Links do APK
+        run: |
+          {
+            echo "## APK pronto"
+            echo "Download direto: https://github.com/${{ github.repository }}/releases/download/latest-build/AtomLauncher.apk"
+            echo "Ou em Artifacts, no fim desta página: AtomLauncher-apk"
+          } >> "$GITHUB_STEP_SUMMARY"
