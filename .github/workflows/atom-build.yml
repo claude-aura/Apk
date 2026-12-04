@@ -1,0 +1,143 @@
+name: Atom Build
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atom-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      # Projeto: se houver um .zip na raiz do repositório (ex.: AtomLauncher.zip), ele é aberto e usado.
+      # Sem zip, usa os arquivos soltos. Pasta dentro do zip é detectada sozinha.
+      - name: Preparar projeto
+        id: prep
+        run: |
+          ZIP=""
+          if [ -f AtomLauncher.zip ]; then
+            ZIP=AtomLauncher.zip
+          else
+            ZIP=$(ls ./*.zip 2>/dev/null | head -1 || true)
+          fi
+          if [ -n "$ZIP" ]; then
+            echo "Usando o zip: $ZIP"
+            rm -rf _proj
+            mkdir _proj
+            unzip -q "$ZIP" -d _proj
+            FOUND=$(find _proj -maxdepth 3 -name settings.gradle.kts | head -1 || true)
+            if [ -z "$FOUND" ]; then
+              echo "::error::Nao achei settings.gradle.kts dentro de $ZIP"
+              exit 1
+            fi
+            DIR=$(dirname "$FOUND")
+          else
+            echo "Sem zip: usando os arquivos soltos do repositorio"
+            DIR=.
+            if [ ! -f settings.gradle.kts ]; then
+              echo "::error::Nao achei settings.gradle.kts. Suba o AtomLauncher.zip na raiz do repositorio."
+              exit 1
+            fi
+          fi
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Projeto em: $DIR"
+
+      - name: Java 17
+        id: java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # O runner do GitHub já vem com Android SDK (ANDROID_HOME). Aqui só confere as licenças, sem falhar o build.
+      - name: Android SDK do runner (versoes + licencas)
+        id: sdk
+        timeout-minutes: 5
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Gradle
+        id: gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+          build-root-directory: ${{ steps.prep.outputs.dir }}
+
+      # APK assinado com a chave fixa do projeto (app/keystore): cada build instala por cima do anterior
+      - name: Compilar APK
+        id: build
+        working-directory: ${{ steps.prep.outputs.dir }}
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/build.log"
+
+      # Se der erro: mostra qual passo falhou + só as linhas importantes, no "Summary" do run
+      - name: Resumo dos erros
+        if: failure()
+        run: |
+          {
+            echo "## Erros do build"
+            echo "- Projeto: ${{ steps.prep.outcome }}"
+            echo "- Java: ${{ steps.java.outcome }}"
+            echo "- SDK: ${{ steps.sdk.outcome }}"
+            echo "- Gradle: ${{ steps.gradle.outcome }}"
+            echo "- Compilar: ${{ steps.build.outcome }}"
+            echo '```'
+            if [ -f build.log ]; then
+              grep -E "^e: |error:|ERROR:|What went wrong|Execution failed|Could not " build.log | sed -E 's#file:///[^ ]*/com/atom/launcher/##' | head -60 || true
+            else
+              echo "Sem build.log: o erro foi ANTES do Gradle (veja qual passo acima esta failure)."
+            fi
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar log completo (so se falhar)
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Renomear APK
+        working-directory: ${{ steps.prep.outputs.dir }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/dist"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/dist/AtomLauncher.apk"
+
+      # Artifacts (vem dentro de um .zip)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: AtomLauncher-apk
+          path: dist/AtomLauncher.apk
+          if-no-files-found: error
+
+      # Aba Releases: .apk direto, sempre o build mais novo
+      - name: Publicar na aba Releases
+        continue-on-error: true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest-build
+          name: "Atom Launcher - build #${{ github.run_number }}"
+          prerelease: true
+          files: dist/AtomLauncher.apk
+          overwrite_files: true
+
+      - name: Links do APK
+        run: |
+          {
+            echo "## APK pronto"
+            echo "Download direto: https://github.com/${{ github.repository }}/releases/download/latest-build/AtomLauncher.apk"
+            echo "Ou em Artifacts, no fim desta pagina: AtomLauncher-apk"
+          } >> "$GITHUB_STEP_SUMMARY"
