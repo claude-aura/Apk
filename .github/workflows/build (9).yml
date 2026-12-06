@@ -1,0 +1,2701 @@
+# Guia Config V2: este arquivo SOZINHO cria o app Android inteiro, compila na nuvem
+# e publica o APK em "Releases". Coloque em .github/workflows/build.yml.
+# Assinatura FIXA (app/cits.keystore): cada APK novo instala por cima do anterior.
+name: "🔍 Guia Config V2 - Achador de Opções Escondidas"
+run-name: "Guia Config V2 #${{ github.run_number }}"
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Criar o projeto Android
+        run: |
+          rm -rf app settings.gradle.kts build.gradle.kts gradle.properties
+          mkdir -p app app/src/main app/src/main/java/com/resenha/guiaconfig app/src/main/res/drawable app/src/main/res/layout app/src/main/res/mipmap-anydpi-v26 app/src/main/res/values app/src/main/res/xml
+          echo 'MIIKEAIBAzCCCboGCSqGSIb3DQEHAaCCCasEggmnMIIJozCCBaoGCSqGSIb3DQEHAaCCBZsEggWXMIIFkzCCBY8GCyqGSIb3DQEMCgECoIIFQDCCBTwwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFK/ySi5qel2IVdXXMtEaEIMD9WzkAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQZn4DtZtKeGYCj/kbYkXh2wSCBNC5nMiHkiodxNACzpfCE/Abs1nTELgj7KchiiuZE8/jtd5OzAauNUljcprM/Q8AjMCfg6LUQa7xvSLLiHbxyWUtXAnfBuWNP2fEMDauPXiHrs/86dS7J7b6/pNrzi1C+rIdOE8xGaBALrfJCGwkrGuGhPPuM6v/exQyqwCg2cFqyYmhKu28HHfI2MksSnlnOAAG/2HQi3xtomzCzxxUtl3ZnXDOuwM+xvKu75+cQVh0crp6sAAgP1TQdV81rutr7wpVRCXoVsxEJgjCzIdBpEd0TDcBmyW2fKPIekQDo9UMVf2m0iZh6SvRfO1rZ72TcUzSjH4XQb1TNU327m9gzTm1MWqs263NbU7SLY5oL9BtOly//G+vo1RMqqG3XVq/RftkhZErUC3ZgD9srx2JWxif8TlRbibQxWamtF2FiQ9pFYxo2ugbO4ErmEjkH9Fbf+gv7pH7FqnrNXmRJKMVv3BfS2RkBEEw5xRHbzQHoo9PIMw303R2yMVDE4uicYkEmM+dVVmsW38wY8uW+pqnD1ZgufGHQYHbOJtJeSVpvq3KDncogL24+z/eMDmax0lI9mJe8tryBaDf/AyBzISYGRTgpEaBuhFFf/fy+A0VA6wkntV6/5MMmqrIScAnX/LDtwngzTswwR/DiDf4J4Ft41aZfqxB12UrqZyjegFN5G2iMZ3LTm/T2kycx2n15qzKokHyoGPzCE9uFIjKJ1hZDiXVPSOW7V848PQZv3RTf5+Iij6eokPzU/Napulg+r3tM6WKDcLJfzxj6bLYtjQzVvNNXJWvH/8sKebkANR6PvxnF70rrxPd/P34x2ZIUdTTD57+/CQHJ2gyh/q9e68/FC2lEcYEFeIkTqdn0dHqVO9Uju0I/mzDxZlZUg4N+XJAs6cgdNTZEelnOSvQyxo5NxyFt3K3HvZk41L8rP77i9zEkymadpcwBzOYytbeQGdJ3s3gnI1+AdOwoazDpBleFXSaChJRDYaYCrtATCfB1RW8lAt1xjrQ1TpPvqn/7LW6hUg8fCevj0sZ8nE4VpaPnUWb9aCGWPWcrYHJ1NLBKwuM0OKcmSerlkM0DOnKgCuEyqql2L+etYHpdX851zSTXTjgXjJhNEZsZyMmx7dDuLT3KOru0ZPrm9pR1KSwATDu00sB8DTXsLlU1yI7Bav0U95sYFhk499IPh42LMe6qxR/RC1CdxPQ1RYfq4cD25RtBbcBqMS0rELb+zg055TniZfhUjyNucpfMPbjOucocng2LoJIY3boxrHRWH9ZDDEEqCm5rZ7dMr1Jy458BBgUkSBo6jrXn/0FAIwVDJcToVwaQjIg+PgOx/gFKAKz5qLy5hmL+jqPzaMQ+L4VjX5ioW2sqj3d68PcboZ9sZGNopV/Exd5yOp/vrocAFGcfgYkIYB0ARpvdkESEu40K7SI8Y4M6fKzqjhI6qrrCcFIrur9EDEegmeiMB6IpxXhDDICKe+suIPzpShsCOqcV7o41MWKsvR3C3XTzigBIDno6udJZgsm2zLrHwic4wbwtj3Fg2QpAD1/ocIZ+sfKhDU0202OgwRe/psfVHhqThNJ1xJBFFJO7HwxDh7Y6PzepAxJhhMlUhjvy8yQdo/cWD9jm7Rb03Sw4+3Alz0zvZvOqwYc5DE8MBcGCSqGSIb3DQEJFDEKHggAYwBpAHQAczAhBgkqhkiG9w0BCRUxFAQSVGltZSAxNzk1Njk4MTc2MTQ1MIID8QYJKoZIhvcNAQcGoIID4jCCA94CAQAwggPXBgkqhkiG9w0BBwEwZgYJKoZIhvcNAQUNMFkwOAYJKoZIhvcNAQUMMCsEFMPA5b6cimGxazJhZfbE7i+RIjBwAgInEAIBIDAMBggqhkiG9w0CCQUAMB0GCWCGSAFlAwQBKgQQMTOZfwiyeDtKHeVj+d2KD4CCA2Bf8SV6XvGnfy1I2DxWNuGXaff8TTbqSN1qv2i5DyAYnpBltKK4wVHL5mIBLSLLZFE8+KXGqZFD/62xhkCKYOknoiv38EA283Ndm3VnoMuABlMKkp5BGlqAvWaWc8Dk0qXbmzfNAoIJ/f9jcrw+2jS88LQLpZZ0P7knMmnmfNycLgDR5AJS3V93+aXqx2YUz5EHAqqaYUuzEysx/gEPfP1+ptIm24o9hvE3XdvJMspi5KBiomHcxAZpTFMaShr2xgH5qGmNUkXWLiMaw1xGF5LRJ63LZmkS7qKERwUiFC0HtsP8zLrZ2ehxCPgGbggx999jtqKGB4LbZyqPyCchtrI39oRJ+mK/JYQ9BKvUvT3gqAEgMGkb0fYjQt26aFQ4B2E+PpHhcHfusuSjSpPnwuEXdl5bLByRS0Htvvq0coFdzc3GLglNqmbdDkyC5DuRxj5rR/v9e/Od/clAh0DESv/71Fd0e3HEh/SnYUtBamn374vdo5ALKwWksXxltEk6F3H485BwpT8AQ2e/8ihNDns1tKrXPZ1cuCWpHU84NvTQ5MEG717lLtBGmSvigzgwvz0YtjZNh0bYLwC7akbzOL4P2R9A0A7iJjH0Ees6M2zmk3kBea4oE/wYIOK39mxdeG1p4oFqmcqD+RNS3kDpXHFP6r4cA7b+Z6ucliOj+Xr2598+k4127vGcGGhmlMDHfm9biKjyU2iwoNkrQzT0YqI38xa4s9NSxY/8+UNKPOjL2iJs9ftXLN0fdc95D60q9GhlNkNk05dp491uZYG2Lwph69WpHupt3z1+S+5YukvdrSdbbDNhksizLUO8oJw7DV/wFs+V6NOluhpHAQZPq2Qfz+cuyCDuXJK60mw2YuDUcf9Jk7oXIB+/6LDUNZJ1+WKdJtWvl7wv1LbJrzNnmk+aIhkgzln5q05tu6xbQfvXlqlv7OM4BdDdFik3YZsvZDaxirzdOF/RoI4hZitN1kdwmrgb4nHMmBRU+CblmRgSuBWZBGqpI/p7rQIkvmS81DdQYRpVuD/cWNGIhPmNpf7vUsQb6mdLNZN/nmn8CL/X2LHUXy7fnVNMJEBSg4DaOExetfWVQuZyU6KxJEr2ARgovIF+0uc0rhEuUMqLP3I7RbsDzUE6Z6s0qoV0wbsWlJswTTAxMA0GCWCGSAFlAwQCAQUABCDFVqFhMeZjrJ45J72pJSKPKvOLlO7rj8+w6UFAXO2yewQUb0s5bxHSSxyrV/FnIAy68aypKm8CAicQ' | base64 -d > app/cits.keystore
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          val vCode: Int = (project.findProperty("vCode") as String?)?.toIntOrNull() ?: 1
+
+          android {
+              namespace = "com.resenha.guiaconfig"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.resenha.guiaconfig"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = vCode
+                  versionName = "2.$vCode"
+              }
+              // chave fixa: todo build assina igual, então um APK novo instala POR CIMA do anterior
+              signingConfigs {
+                  create("cits") {
+                      storeFile = file("cits.keystore")
+                      storePassword = "clicker123"
+                      keyAlias = "cits"
+                      keyPassword = "clicker123"
+                      storeType = "pkcs12"
+                  }
+              }
+              buildTypes {
+                  getByName("debug") { signingConfig = signingConfigs.getByName("cits") }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          EOF
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx3g
+          android.nonTransitiveRClass=true
+          kotlin.code.style=official
+          EOF
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "GuiaConfig"
+          include(":app")
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+              <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.MAIN" />
+                      <category android:name="android.intent.category.HOME" />
+                  </intent>
+                  <intent>
+                      <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+                  </intent>
+              </queries>
+
+              <application
+                  android:name=".App"
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher_round"
+                  android:label="@string/app_name"
+                  android:theme="@android:style/Theme.Material.NoActionBar">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <activity
+                      android:name=".QuickFindActivity"
+                      android:exported="false"
+                      android:excludeFromRecents="true"
+                      android:taskAffinity=""
+                      android:theme="@android:style/Theme.NoDisplay" />
+
+                  <activity
+                      android:name=".VozActivity"
+                      android:exported="false"
+                      android:excludeFromRecents="true"
+                      android:taskAffinity=""
+                      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+                  <service
+                      android:name=".GuiaService"
+                      android:exported="false"
+                      android:label="@string/app_name"
+                      android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                      <intent-filter>
+                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.accessibilityservice"
+                          android:resource="@xml/accessibility_config" />
+                  </service>
+              </application>
+          </manifest>
+          EOF
+          cat > app/src/main/res/drawable/chip_bg.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"
+              android:shape="rectangle">
+              <solid android:color="#FF272B35" />
+              <corners android:radius="10dp" />
+          </shape>
+          EOF
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FF5EEAD4"
+                  android:strokeWidth="6"
+                  android:pathData="M48,48m-17,0a17,17 0 1,0 34,0a17,17 0 1,0 -34,0" />
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FF5EEAD4"
+                  android:strokeWidth="7"
+                  android:strokeLineCap="round"
+                  android:pathData="M61,61L74,74" />
+          </vector>
+          EOF
+          cat > app/src/main/res/drawable/ic_notif.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFFFFFF"
+                  android:strokeWidth="2.2"
+                  android:pathData="M10.5,10.5m-5.5,0a5.5,5.5 0 1,0 11,0a5.5,5.5 0 1,0 -11,0" />
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFFFFFF"
+                  android:strokeWidth="2.4"
+                  android:strokeLineCap="round"
+                  android:pathData="M14.6,14.6L19.5,19.5" />
+          </vector>
+          EOF
+          cat > app/src/main/res/layout/notif_fixados.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical">
+
+              <TextView
+                  android:id="@+id/rotulo"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:ellipsize="end"
+                  android:maxLines="1"
+                  android:text="Guia Config - toque numa opção pra achar"
+                  android:textAppearance="@android:style/TextAppearance.Material.Notification" />
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:layout_marginTop="4dp"
+                  android:orientation="horizontal">
+                  <TextView
+                      android:id="@+id/c1"
+                      style="@style/Chip"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1" />
+                  <TextView
+                      android:id="@+id/c2"
+                      style="@style/Chip"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1" />
+                  <TextView
+                      android:id="@+id/c3"
+                      style="@style/Chip"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1" />
+                  <TextView
+                      android:id="@+id/c4"
+                      style="@style/Chip"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1" />
+                  <TextView
+                      android:id="@+id/c5"
+                      style="@style/Chip"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_margin="2dp"
+                      android:layout_weight="1" />
+              </LinearLayout>
+          </LinearLayout>
+          EOF
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF
+          cat > app/src/main/res/values/colors.xml <<'EOF'
+          <resources>
+              <color name="ic_launcher_background">#FF0F1115</color>
+          </resources>
+          EOF
+          cat > app/src/main/res/values/strings.xml <<'EOF'
+          <resources>
+              <string name="app_name">Guia Config V2</string>
+              <string name="service_desc">O Guia Config só lê os textos da tela pra destacar a opção que você procura e desenha efeitos por cima. Nunca clica nem rola nada sozinho.</string>
+          </resources>
+          EOF
+          cat > app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="Chip">
+                  <item name="android:background">@drawable/chip_bg</item>
+                  <item name="android:textColor">#FFFFFFFF</item>
+                  <item name="android:textSize">12sp</item>
+                  <item name="android:maxLines">1</item>
+                  <item name="android:ellipsize">end</item>
+                  <item name="android:gravity">center</item>
+                  <item name="android:padding">6dp</item>
+              </style>
+          </resources>
+          EOF
+          cat > app/src/main/res/xml/accessibility_config.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+              android:accessibilityEventTypes="typeViewClicked|typeWindowStateChanged|typeViewScrolled|typeWindowContentChanged"
+              android:accessibilityFeedbackType="feedbackGeneric"
+              android:canRetrieveWindowContent="true"
+              android:notificationTimeout="0"
+              android:description="@string/service_desc" />
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/Console.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.app.Activity
+          import android.app.AlertDialog
+          import android.content.ClipData
+          import android.content.ClipboardManager
+          import android.content.Context
+          import android.content.Intent
+          import android.graphics.Typeface
+          import android.net.Uri
+          import android.os.Handler
+          import android.os.Looper
+          import android.provider.Settings
+          import android.text.InputType
+          import android.view.Gravity
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+          import java.util.concurrent.TimeUnit
+
+          /** Resultado da leitura de uma linha. */
+          sealed class Cmd {
+              class Put(val space: String, val key: String, val value: String) : Cmd()
+              class Get(val space: String, val key: String) : Cmd()
+              class Del(val space: String, val key: String) : Cmd()
+              class Shell(val line: String) : Cmd()
+              class Bad(val msg: String) : Cmd()
+          }
+
+          object ConsoleParser {
+              private val spaces = setOf("global", "secure", "system")
+
+              /** Separa por espaços respeitando 'aspas simples' e "aspas duplas". null = aspas abertas. */
+              fun tokenize(s: String): List<String>? {
+                  val out = ArrayList<String>()
+                  val cur = StringBuilder()
+                  var has = false
+                  var q = '\u0000'
+                  var i = 0
+                  while (i < s.length) {
+                      val c = s[i]
+                      if (q != '\u0000') {
+                          if (c == q) {
+                              q = '\u0000'
+                          } else if (c == '\\' && q == '"' && i + 1 < s.length && (s[i + 1] == '"' || s[i + 1] == '\\')) {
+                              cur.append(s[i + 1])
+                              i++
+                          } else {
+                              cur.append(c)
+                          }
+                      } else if (c == '"' || c == '\'') {
+                          q = c
+                          has = true
+                      } else if (c.isWhitespace()) {
+                          if (has) {
+                              out.add(cur.toString())
+                              cur.setLength(0)
+                              has = false
+                          }
+                      } else {
+                          cur.append(c)
+                          has = true
+                      }
+                      i++
+                  }
+                  if (q != '\u0000') return null
+                  if (has) out.add(cur.toString())
+                  return out
+              }
+
+              /** null = linha vazia ou comentário. */
+              fun parse(raw: String): Cmd? {
+                  val t = raw.trim()
+                  if (t.isEmpty() || t.startsWith("#")) return null
+                  val tk = tokenize(t)
+                  if (tk != null && tk.isNotEmpty() && tk[0] == "settings") {
+                      when (tk.getOrNull(1)) {
+                          "put" -> return if (tk.size == 5 && tk[2] in spaces) Cmd.Put(tk[2], tk[3], tk[4])
+                          else Cmd.Bad("uso: settings put <global|secure|system> <chave> <valor>")
+                          "get" -> return if (tk.size == 4 && tk[2] in spaces) Cmd.Get(tk[2], tk[3])
+                          else Cmd.Bad("uso: settings get <global|secure|system> <chave>")
+                          "delete" -> return if (tk.size == 4 && tk[2] in spaces) Cmd.Del(tk[2], tk[3])
+                          else Cmd.Bad("uso: settings delete <global|secure|system> <chave>")
+                      }
+                  }
+                  return Cmd.Shell(t)
+              }
+          }
+
+          object ConsoleRunner {
+              private const val LIMIT = 20 * 1024
+
+              class Undo(val space: String, val key: String, val old: String?)
+              class Result {
+                  var needSecure = false
+                  var needWrite = false
+              }
+
+              @Volatile private var lastUndo: List<Undo> = emptyList()
+
+              private fun get(ctx: Context, space: String, key: String): String? {
+                  val cr = ctx.contentResolver
+                  return when (space) {
+                      "global" -> Settings.Global.getString(cr, key)
+                      "secure" -> Settings.Secure.getString(cr, key)
+                      else -> Settings.System.getString(cr, key)
+                  }
+              }
+
+              private fun put(ctx: Context, space: String, key: String, v: String?): Boolean {
+                  val cr = ctx.contentResolver
+                  return when (space) {
+                      "global" -> Settings.Global.putString(cr, key, v)
+                      "secure" -> Settings.Secure.putString(cr, key, v)
+                      else -> Settings.System.putString(cr, key, v)
+                  }
+              }
+
+              private fun semPermissao(space: String, res: Result, out: (String) -> Unit) {
+                  if (space == "system") {
+                      res.needWrite = true
+                      out("Falta a permissão de modificar ajustes do sistema (use o botão abaixo).\n")
+                  } else {
+                      res.needSecure = true
+                      out("Falta WRITE_SECURE_SETTINGS. Rode no computador: adb shell pm grant com.resenha.guiaconfig android.permission.WRITE_SECURE_SETTINGS\n")
+                  }
+              }
+
+              /** Roda linha por linha (chame fora da thread principal). [out] pode ser chamado de qualquer thread. */
+              fun run(ctx: Context, lines: List<String>, out: (String) -> Unit): Result {
+                  val res = Result()
+                  val undo = ArrayList<Undo>()
+                  for (ln in lines) {
+                      val cmd = ConsoleParser.parse(ln) ?: continue
+                      out("\$ " + ln.trim() + "\n")
+                      var code = 0
+                      when (cmd) {
+                          is Cmd.Bad -> {
+                              out(cmd.msg + "\n")
+                              code = 2
+                          }
+                          is Cmd.Get -> {
+                              try {
+                                  out((get(ctx, cmd.space, cmd.key) ?: "null") + "\n")
+                              } catch (e: Exception) {
+                                  out("erro: " + e.message + "\n")
+                                  code = 1
+                              }
+                          }
+                          is Cmd.Put -> {
+                              try {
+                                  val old = get(ctx, cmd.space, cmd.key)
+                                  val ok = put(ctx, cmd.space, cmd.key, cmd.value)
+                                  if (ok) {
+                                      undo.add(Undo(cmd.space, cmd.key, old))
+                                      out("ok (antes: " + (old ?: "não existia") + ")\n")
+                                  } else {
+                                      out("falhou\n")
+                                      code = 1
+                                  }
+                              } catch (e: SecurityException) {
+                                  semPermissao(cmd.space, res, out)
+                                  code = 1
+                              } catch (e: Exception) {
+                                  out("erro: " + e.message + "\n")
+                                  code = 1
+                              }
+                          }
+                          is Cmd.Del -> {
+                              try {
+                                  val old = get(ctx, cmd.space, cmd.key)
+                                  val ok = put(ctx, cmd.space, cmd.key, null)
+                                  if (ok) {
+                                      undo.add(Undo(cmd.space, cmd.key, old))
+                                      out("apagado (antes: " + (old ?: "não existia") + ")\n")
+                                  } else {
+                                      out("falhou\n")
+                                      code = 1
+                                  }
+                              } catch (e: SecurityException) {
+                                  semPermissao(cmd.space, res, out)
+                                  code = 1
+                              } catch (e: Exception) {
+                                  out("erro: " + e.message + "\n")
+                                  code = 1
+                              }
+                          }
+                          is Cmd.Shell -> code = runShell(cmd.line, out)
+                      }
+                      out("[saída: $code]\n")
+                  }
+                  lastUndo = undo
+                  return res
+              }
+
+              fun hasUndo(): Boolean = lastUndo.isNotEmpty()
+
+              fun undoLast(ctx: Context, out: (String) -> Unit) {
+                  val l = lastUndo
+                  if (l.isEmpty()) {
+                      out("Nada pra desfazer.\n")
+                      return
+                  }
+                  for (u in l.reversed()) {
+                      try {
+                          put(ctx, u.space, u.key, u.old)
+                          out("restaurado: " + u.space + " " + u.key + " = " + (u.old ?: "(não existia)") + "\n")
+                      } catch (e: Exception) {
+                          out("não consegui restaurar " + u.key + ": " + e.message + "\n")
+                      }
+                  }
+                  lastUndo = emptyList()
+              }
+
+              /** Roda como o usuário do próprio app, sem root. Limite de 20 s e 20 KB. */
+              private fun runShell(line: String, out: (String) -> Unit): Int {
+                  try {
+                      val p = ProcessBuilder("/system/bin/sh", "-c", line).redirectErrorStream(true).start()
+                      var total = 0
+                      val rd = Thread {
+                          try {
+                              val buf = ByteArray(2048)
+                              val ins = p.inputStream
+                              while (true) {
+                                  val n = ins.read(buf)
+                                  if (n < 0) break
+                                  if (total < LIMIT) {
+                                      val take = minOf(n, LIMIT - total)
+                                      total += take
+                                      out(String(buf, 0, take, Charsets.UTF_8))
+                                      if (total >= LIMIT) out("\n[saída truncada em 20 KB]\n")
+                                  }
+                              }
+                          } catch (e: Exception) { }
+                      }
+                      rd.start()
+                      val done = p.waitFor(20, TimeUnit.SECONDS)
+                      if (!done) {
+                          p.destroyForcibly()
+                          out("\ntempo esgotado (20 s)\n")
+                      }
+                      rd.join(1000)
+                      return if (done) p.exitValue() else -1
+                  } catch (e: Exception) {
+                      out("erro: " + e.message + "\n")
+                      return 127
+                  }
+              }
+          }
+
+          /** Cartão "Console de comandos" do painel. Nunca roda nada sozinho: sempre pergunta antes. */
+          class ConsoleCard(private val act: Activity) {
+              private val ui = Handler(Looper.getMainLooper())
+              private val sb = StringBuilder()
+              private lateinit var input: EditText
+              private lateinit var outTv: TextView
+              private lateinit var outSv: ScrollView
+              private lateinit var histBox: LinearLayout
+              private lateinit var snipBox: LinearLayout
+              private lateinit var needBtn: Button
+              @Volatile private var running = false
+
+              private fun dp(v: Int): Int = act.dp(v)
+
+              private fun esc(s: String): String = s.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t")
+
+              private fun unesc(s: String): String {
+                  val b = StringBuilder()
+                  var i = 0
+                  while (i < s.length) {
+                      val c = s[i]
+                      if (c == '\\' && i + 1 < s.length) {
+                          val n = s[i + 1]
+                          if (n == 'n') b.append('\n')
+                          else if (n == 't') b.append('\t')
+                          else if (n == '\\') b.append('\\')
+                          else { b.append(c); b.append(n) }
+                          i += 2
+                      } else {
+                          b.append(c)
+                          i++
+                      }
+                  }
+                  return b.toString()
+              }
+
+              private fun toast(s: String) = Toast.makeText(act, s, Toast.LENGTH_SHORT).show()
+
+              private fun row(vararg views: View): LinearLayout {
+                  val r = LinearLayout(act)
+                  r.orientation = LinearLayout.HORIZONTAL
+                  for (v in views) {
+                      val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                      lp.setMargins(dp(2), 0, dp(2), 0)
+                      r.addView(v, lp)
+                  }
+                  return r
+              }
+
+              fun build(): LinearLayout {
+                  val card = Ui.card(act, "Console de comandos")
+                  card.put(Ui.text(act, "Roda só com as permissões do próprio app, sem root. Código copiado da internet roda por sua conta.", 13f, Ui.SEC))
+
+                  input = EditText(act)
+                  input.typeface = Typeface.MONOSPACE
+                  input.textSize = 13f
+                  input.setTextColor(Ui.TXT)
+                  input.setHintTextColor(Ui.SEC)
+                  input.hint = "Cole os comandos aqui (uma linha por comando; # = comentário)"
+                  input.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                  input.minLines = 6
+                  input.gravity = Gravity.TOP or Gravity.START
+                  input.background = Ui.bg(Ui.BG, act.dpf(10f))
+                  input.setPadding(dp(10), dp(10), dp(10), dp(10))
+                  card.put(input)
+
+                  card.put(row(
+                      Ui.btn(act, "Rodar") { confirmRun(lines()) },
+                      Ui.btn(act, "Limpar") { input.setText("") }
+                  ))
+                  card.put(row(
+                      Ui.btn(act, "Salvar como atalho") { pedirNome() },
+                      Ui.btn(act, "Copiar saída") { copiarSaida() }
+                  ), 4)
+                  card.put(Ui.btn(act, "Desfazer última execução") { desfazer() }, 4)
+
+                  card.put(Ui.text(act, "Receitas prontas (só colocam o texto no campo)", 13f, Ui.SEC), 12)
+                  val receitas = listOf(
+                      "Zerar animações" to "settings put global window_animation_scale 0\nsettings put global transition_animation_scale 0\nsettings put global animator_duration_scale 0",
+                      "Animações 1x" to "settings put global window_animation_scale 1\nsettings put global transition_animation_scale 1\nsettings put global animator_duration_scale 1",
+                      "Mostrar toques" to "settings put system show_touches 1",
+                      "Mostrar local do ponteiro" to "settings put system pointer_location 1",
+                      "Não manter atividades" to "settings put global always_finish_activities 1",
+                      "Ver bateria" to "# pode falhar sem permissão\ndumpsys battery"
+                  )
+                  var i = 0
+                  while (i < receitas.size) {
+                      val a = receitas[i]
+                      val b = receitas[i + 1]
+                      card.put(row(
+                          Ui.btn(act, a.first) { input.setText(a.second) },
+                          Ui.btn(act, b.first) { input.setText(b.second) }
+                      ), 4)
+                      i += 2
+                  }
+
+                  card.put(Ui.text(act, "Saída", 13f, Ui.SEC), 12)
+                  outTv = Ui.text(act, "", 12f, Ui.TXT)
+                  outTv.typeface = Typeface.MONOSPACE
+                  outTv.setTextIsSelectable(true)
+                  outTv.setPadding(dp(8), dp(8), dp(8), dp(8))
+                  outSv = ScrollView(act)
+                  outSv.background = Ui.bg(Ui.BG, act.dpf(10f))
+                  outSv.addView(outTv)
+                  val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(240))
+                  lp.topMargin = dp(4)
+                  card.addView(outSv, lp)
+
+                  needBtn = Ui.btn(act, "Abrir permissão de ajustes do sistema") {
+                      Util.abrir(act, Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + act.packageName)))
+                  }
+                  needBtn.visibility = View.GONE
+                  card.put(needBtn, 6)
+
+                  card.put(Ui.text(act, "Histórico (últimas 20 execuções)", 13f, Ui.SEC), 12)
+                  histBox = LinearLayout(act)
+                  histBox.orientation = LinearLayout.VERTICAL
+                  card.put(histBox, 4)
+
+                  card.put(Ui.text(act, "Atalhos salvos", 13f, Ui.SEC), 12)
+                  snipBox = LinearLayout(act)
+                  snipBox.orientation = LinearLayout.VERTICAL
+                  card.put(snipBox, 4)
+
+                  refreshHist()
+                  refreshSnips()
+                  return card
+              }
+
+              // ---------- execução ----------
+
+              private fun lines(): List<String> =
+                  input.text.toString().lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }
+
+              private fun confirmRun(ls: List<String>) {
+                  if (running) {
+                      toast("Já tem uma execução rodando.")
+                      return
+                  }
+                  if (ls.isEmpty()) {
+                      toast("Nada pra rodar.")
+                      return
+                  }
+                  val shown = ls.take(30).joinToString("\n")
+                  val more = if (ls.size > 30) "\n... e mais " + (ls.size - 30) + "..." else ""
+                  AlertDialog.Builder(act)
+                      .setTitle("Rodar " + ls.size + " linha(s)?")
+                      .setMessage(shown + more)
+                      .setPositiveButton("Rodar") { _, _ -> exec(ls) }
+                      .setNegativeButton("Cancelar", null)
+                      .show()
+              }
+
+              private fun append(s: String) {
+                  ui.post {
+                      sb.append(s)
+                      if (sb.length > 20000) sb.delete(0, sb.length - 20000)
+                      outTv.text = sb.toString()
+                      outSv.post { outSv.fullScroll(View.FOCUS_DOWN) }
+                  }
+              }
+
+              private fun exec(ls: List<String>) {
+                  running = true
+                  pushHist(ls.joinToString("\n"))
+                  needBtn.visibility = View.GONE
+                  append("\n=== " + ls.size + " linha(s) ===\n")
+                  Thread {
+                      val res = try {
+                          ConsoleRunner.run(act, ls) { append(it) }
+                      } catch (e: Exception) {
+                          append("erro: " + e.message + "\n")
+                          ConsoleRunner.Result()
+                      }
+                      ui.post {
+                          running = false
+                          if (res.needWrite) needBtn.visibility = View.VISIBLE
+                          refreshHist()
+                      }
+                  }.start()
+              }
+
+              private fun desfazer() {
+                  if (running) {
+                      toast("Já tem uma execução rodando.")
+                      return
+                  }
+                  running = true
+                  Thread {
+                      ConsoleRunner.undoLast(act) { append(it) }
+                      ui.post { running = false }
+                  }.start()
+              }
+
+              private fun copiarSaida() {
+                  val cm = act.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                  cm.setPrimaryClip(ClipData.newPlainText("saida", sb.toString()))
+                  toast("Saída copiada.")
+              }
+
+              // ---------- histórico ("hist") ----------
+
+              private fun loadHist(): MutableList<String> =
+                  Prefs.getStr("hist", "").split("\n").filter { it.isNotEmpty() }.map { unesc(it) }.toMutableList()
+
+              private fun pushHist(code: String) {
+                  val l = loadHist()
+                  l.remove(code)
+                  l.add(0, code)
+                  while (l.size > 20) l.removeAt(l.size - 1)
+                  Prefs.putStr("hist", l.joinToString("\n") { esc(it) })
+              }
+
+              private fun refreshHist() {
+                  histBox.removeAllViews()
+                  val l = loadHist()
+                  if (l.isEmpty()) histBox.addView(Ui.text(act, "(vazio)", 13f, Ui.SEC))
+                  for (code in l) {
+                      val first = code.lines().firstOrNull() ?: ""
+                      val n = code.lines().size
+                      val label = (if (first.length > 40) first.substring(0, 40) + "…" else first) + (if (n > 1) "  (+" + (n - 1) + ")" else "")
+                      val t = Ui.text(act, label, 13f, Ui.TXT)
+                      t.typeface = Typeface.MONOSPACE
+                      t.setPadding(dp(8), dp(8), dp(8), dp(8))
+                      t.background = Ui.bg(Ui.BTN, act.dpf(8f))
+                      t.setOnClickListener { input.setText(code) }
+                      histBox.put(t, 4)
+                  }
+              }
+
+              // ---------- atalhos salvos ("snips") ----------
+
+              private fun loadSnips(): MutableList<Pair<String, String>> {
+                  val out = ArrayList<Pair<String, String>>()
+                  for (ln in Prefs.getStr("snips", "").split("\n")) {
+                      if (ln.isEmpty()) continue
+                      val p = ln.split("\t")
+                      if (p.size < 2) continue
+                      out.add(Pair(unesc(p[0]), unesc(p[1])))
+                  }
+                  return out
+              }
+
+              private fun saveSnips(l: List<Pair<String, String>>) {
+                  Prefs.putStr("snips", l.joinToString("\n") { esc(it.first) + "\t" + esc(it.second) })
+              }
+
+              private fun pedirNome() {
+                  val code = input.text.toString().trim()
+                  if (code.isEmpty()) {
+                      toast("O campo está vazio.")
+                      return
+                  }
+                  val et = EditText(act)
+                  et.hint = "Nome do atalho"
+                  et.setSingleLine()
+                  AlertDialog.Builder(act)
+                      .setTitle("Salvar como atalho")
+                      .setView(et)
+                      .setPositiveButton("Salvar") { _, _ ->
+                          val nome = et.text.toString().trim()
+                          if (nome.isNotEmpty()) {
+                              val l = loadSnips()
+                              l.removeAll { it.first == nome }
+                              l.add(Pair(nome, code))
+                              saveSnips(l)
+                              refreshSnips()
+                          }
+                      }
+                      .setNegativeButton("Cancelar", null)
+                      .show()
+              }
+
+              private fun refreshSnips() {
+                  snipBox.removeAllViews()
+                  val l = loadSnips()
+                  if (l.isEmpty()) snipBox.addView(Ui.text(act, "(nenhum salvo)", 13f, Ui.SEC))
+                  for (s in l) {
+                      val nome = Ui.btn(act, s.first) { input.setText(s.second) }
+                      val run = Ui.btn(act, "▶") { input.setText(s.second); confirmRun(lines()) }
+                      val del = Ui.btn(act, "🗑") {
+                          val x = loadSnips()
+                          x.removeAll { it.first == s.first }
+                          saveSnips(x)
+                          refreshSnips()
+                      }
+                      val r = LinearLayout(act)
+                      r.orientation = LinearLayout.HORIZONTAL
+                      r.addView(nome, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                      r.addView(run, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                      r.addView(del, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                      snipBox.put(r, 4)
+                  }
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/EdgeBlur.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.accessibilityservice.AccessibilityService
+          import android.animation.Animator
+          import android.animation.AnimatorListenerAdapter
+          import android.animation.ValueAnimator
+          import android.content.Context
+          import android.graphics.Color
+          import android.graphics.PixelFormat
+          import android.graphics.drawable.GradientDrawable
+          import android.os.Build
+          import android.os.Handler
+          import android.os.Looper
+          import android.os.SystemClock
+          import android.view.Gravity
+          import android.view.View
+          import android.view.WindowManager
+          import android.view.accessibility.AccessibilityEvent
+          import kotlin.math.abs
+          import kotlin.math.max
+
+          /** Blur (ou degradê escuro) nas bordas da tela quando você rola rápido ou troca de app. */
+          class EdgeBlur(private val svc: AccessibilityService) {
+              private class W(val v: View, val lp: WindowManager.LayoutParams, val factor: Float)
+
+              private val h = Handler(Looper.getMainLooper())
+              private val wm: WindowManager
+                  get() = svc.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+              private val wins = ArrayList<W>()
+              private var active = false
+              private var cur = 0f
+              private var anim: ValueAnimator? = null
+              private var blurMode = false
+              private var lastScrollT = 0L
+              private val stamps = ArrayList<Long>()
+              private val fadeR = Runnable { animateTo(0f, 300L) { removeAll() } }
+
+              private val baseFlags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                  WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                  WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                  WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+
+              // ---------- gatilhos ----------
+
+              fun onScroll(e: AccessibilityEvent) {
+                  if (!Prefs.getBool("blur_on", true) || Prefs.getInt("blur_level", 60) <= 0) return
+                  val now = SystemClock.uptimeMillis()
+                  val dt = max(now - lastScrollT, 8L)
+                  lastScrollT = now
+                  val sens = Prefs.getInt("blur_sens", 50)
+                  val limiar = 3.0 - 2.6 * sens / 100.0   // px por ms
+                  var d = 0
+                  if (Build.VERSION.SDK_INT >= 28) d = abs(e.scrollDeltaX) + abs(e.scrollDeltaY)
+                  if (d > 0) {
+                      val v = d.toDouble() / dt
+                      if (v >= limiar) pulse((v / (limiar * 2.5)).coerceIn(0.35, 1.0).toFloat())
+                      return
+                  }
+                  // sem delta (aparelho antigo ou app que não informa): conta eventos numa janela de 160 ms
+                  stamps.add(now)
+                  stamps.removeAll { now - it > 160L }
+                  val need = 8.0 - sens / 100.0 * 5.0
+                  if (stamps.size >= need) {
+                      stamps.clear()
+                      pulse(0.6f)
+                  }
+              }
+
+              fun onAppChange() {
+                  pulse(0.5f)
+              }
+
+              // ---------- efeito ----------
+
+              fun pulse(force: Float) {
+                  if (!Prefs.getBool("blur_on", true)) return
+                  val level = Prefs.getInt("blur_level", 60)
+                  if (level <= 0) return
+                  val target = (level / 100f * force).coerceIn(0.02f, 1f)
+                  h.removeCallbacks(fadeR)
+                  if (!active) {
+                      if (!build()) return
+                      active = true
+                  }
+                  animateTo(target, 90L) {
+                      h.postDelayed(fadeR, Prefs.getInt("blur_hold", 350).toLong())
+                  }
+              }
+
+              private fun animateTo(t: Float, ms: Long, done: () -> Unit) {
+                  anim?.cancel()
+                  val a = ValueAnimator.ofFloat(cur, t)
+                  a.duration = ms
+                  a.addUpdateListener {
+                      cur = it.animatedValue as Float
+                      render()
+                  }
+                  a.addListener(object : AnimatorListenerAdapter() {
+                      private var canceled = false
+                      override fun onAnimationCancel(animation: Animator) {
+                          canceled = true
+                      }
+
+                      override fun onAnimationEnd(animation: Animator) {
+                          if (!canceled) done()
+                      }
+                  })
+                  anim = a
+                  a.start()
+              }
+
+              private fun render() {
+                  for (w in wins) {
+                      if (blurMode) {
+                          if (Build.VERSION.SDK_INT >= 31) {
+                              w.lp.blurBehindRadius = (80f * cur * w.factor).toInt()
+                              try { wm.updateViewLayout(w.v, w.lp) } catch (e: Exception) { }
+                          }
+                      } else {
+                          w.v.alpha = cur
+                      }
+                  }
+              }
+
+              private fun build(): Boolean {
+                  val dm = svc.resources.displayMetrics
+                  var sw = dm.widthPixels
+                  var sh = dm.heightPixels
+                  if (Build.VERSION.SDK_INT >= 30) {
+                      try {
+                          val b = wm.currentWindowMetrics.bounds
+                          sw = b.width()
+                          sh = b.height()
+                      } catch (e: Exception) { }
+                  }
+                  var blur = false
+                  if (Build.VERSION.SDK_INT >= 31) {
+                      try { blur = wm.isCrossWindowBlurEnabled } catch (e: Exception) { }
+                  }
+                  blurMode = blur
+                  val bw = svc.dp(Prefs.getInt("blur_width", 56)).coerceAtLeast(8)
+                  // (fração da borda, fator do raio): 3 camadas com blur, 1 camada com degradê
+                  val layers: List<Pair<Float, Float>> =
+                      if (blur) listOf(Pair(1f, 1f / 3f), Pair(2f / 3f, 2f / 3f), Pair(1f / 3f, 1f))
+                      else listOf(Pair(1f, 1f))
+                  for (side in 0..3) {
+                      for (l in layers) {
+                          val size = (bw * l.first).toInt().coerceAtLeast(1)
+                          val horizontal = side < 2
+                          val w = if (horizontal) sw else size
+                          val hh = if (horizontal) size else sh
+                          val g = when (side) {
+                              0 -> Gravity.TOP or Gravity.START
+                              1 -> Gravity.BOTTOM or Gravity.START
+                              2 -> Gravity.TOP or Gravity.START
+                              else -> Gravity.TOP or Gravity.END
+                          }
+                          var flags = baseFlags
+                          if (blur && Build.VERSION.SDK_INT >= 31) flags = flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                          val lp = WindowManager.LayoutParams(
+                              w, hh, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY, flags, PixelFormat.TRANSLUCENT
+                          )
+                          lp.gravity = g
+                          if (blur && Build.VERSION.SDK_INT >= 31) lp.blurBehindRadius = 0
+                          val v = View(svc)
+                          if (blur) {
+                              v.setBackgroundColor(Color.TRANSPARENT)
+                          } else {
+                              val ori = when (side) {
+                                  0 -> GradientDrawable.Orientation.TOP_BOTTOM
+                                  1 -> GradientDrawable.Orientation.BOTTOM_TOP
+                                  2 -> GradientDrawable.Orientation.LEFT_RIGHT
+                                  else -> GradientDrawable.Orientation.RIGHT_LEFT
+                              }
+                              v.background = GradientDrawable(ori, intArrayOf(0xB3000000.toInt(), 0x00000000))
+                              v.alpha = 0f
+                          }
+                          try {
+                              wm.addView(v, lp)
+                              wins.add(W(v, lp, l.second))
+                          } catch (e: Exception) { }
+                      }
+                  }
+                  if (wins.isEmpty()) return false
+                  return true
+              }
+
+              private fun removeAll() {
+                  for (w in wins) {
+                      try { wm.removeView(w.v) } catch (e: Exception) { }
+                  }
+                  wins.clear()
+                  active = false
+                  cur = 0f
+              }
+
+              fun destroy() {
+                  h.removeCallbacksAndMessages(null)
+                  anim?.cancel()
+                  removeAll()
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/FinderOverlay.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.accessibilityservice.AccessibilityService
+          import android.content.Context
+          import android.graphics.Canvas
+          import android.graphics.Paint
+          import android.graphics.PixelFormat
+          import android.graphics.Rect
+          import android.graphics.RectF
+          import android.graphics.Typeface
+          import android.os.Handler
+          import android.os.Looper
+          import android.os.SystemClock
+          import android.text.TextPaint
+          import android.text.TextUtils
+          import android.view.Gravity
+          import android.view.View
+          import android.view.WindowManager
+          import kotlin.math.max
+          import kotlin.math.min
+          import kotlin.math.sin
+
+          /** Janela tela cheia, não tocável, com a moldura pulsando e o banner de instrução. */
+          class FinderOverlay(private val svc: AccessibilityService) {
+              var itemRect: Rect? = null
+                  private set
+              private var view: FView? = null
+              private val h = Handler(Looper.getMainLooper())
+              private val autoHide = Runnable { hide() }
+              private val wm: WindowManager
+                  get() = svc.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+
+              fun update(rect: Rect?, titulo: String, msg: String) {
+                  if (view == null) {
+                      val v = FView(svc)
+                      val lp = WindowManager.LayoutParams(
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          WindowManager.LayoutParams.MATCH_PARENT,
+                          WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                              WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                              WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                              WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                          PixelFormat.TRANSLUCENT
+                      )
+                      lp.gravity = Gravity.TOP or Gravity.START
+                      try {
+                          wm.addView(v, lp)
+                          view = v
+                      } catch (e: Exception) {
+                          return
+                      }
+                  }
+                  itemRect = if (rect != null) Rect(rect) else null
+                  view?.set(if (rect != null) RectF(rect) else null, titulo, msg)
+                  h.removeCallbacks(autoHide)
+                  h.postDelayed(autoHide, 5 * 60 * 1000L)   // some sozinho após 5 min parado
+              }
+
+              fun hide() {
+                  h.removeCallbacks(autoHide)
+                  itemRect = null
+                  val v = view
+                  if (v != null) {
+                      try { wm.removeView(v) } catch (e: Exception) { }
+                  }
+                  view = null
+              }
+          }
+
+          private class FView(ctx: Context) : View(ctx) {
+              private val loc = IntArray(2)
+              private var rect: RectF? = null
+              private var titulo = ""
+              private var msg = ""
+              private val t0 = SystemClock.uptimeMillis()
+              private val accent = 0xFF5EEAD4.toInt()
+              private val frame = RectF()
+              private val box = RectF()
+              private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = accent }
+              private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                  style = Paint.Style.STROKE; color = accent; strokeWidth = ctx.dpf(4f)
+              }
+              private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL; color = 0xE6101318.toInt() }
+              private val tp1 = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                  color = accent; textSize = ctx.dpf(11f); typeface = Typeface.DEFAULT_BOLD
+              }
+              private val tp2 = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                  color = 0xFFFFFFFF.toInt(); textSize = ctx.dpf(14f)
+              }
+
+              fun set(r: RectF?, t: String, m: String) {
+                  rect = r
+                  titulo = t
+                  msg = m
+                  invalidate()
+              }
+
+              override fun onDraw(c: Canvas) {
+                  getLocationOnScreen(loc)
+                  c.save()
+                  c.translate(-loc[0].toFloat(), -loc[1].toFloat())   // coordenadas de tela = coordenadas do canvas
+                  val r = rect
+                  if (r != null) {
+                      val a = (0.55 + 0.45 * sin((SystemClock.uptimeMillis() - t0) / 220.0)).toFloat()
+                      val m = context.dpf(6f)
+                      frame.set(r.left - m, r.top - m, r.right + m, r.bottom + m)
+                      val rad = context.dpf(12f)
+                      fill.alpha = (a * 60f).toInt()
+                      c.drawRoundRect(frame, rad, rad, fill)
+                      stroke.alpha = (a * 255f).toInt()
+                      c.drawRoundRect(frame, rad, rad, stroke)
+                  }
+                  drawBanner(c, r)
+                  c.restore()
+                  if (r != null) postInvalidateOnAnimation()
+              }
+
+              private fun drawBanner(c: Canvas, r: RectF?) {
+                  if (titulo.isEmpty() && msg.isEmpty()) return
+                  val pad = context.dpf(14f)
+                  val sw = width.toFloat()
+                  val sh = (loc[1] + height).toFloat()
+                  val avail = sw - context.dpf(64f)
+                  val t1 = TextUtils.ellipsize(titulo, tp1, avail - 2 * pad, TextUtils.TruncateAt.END).toString()
+                  val t2 = TextUtils.ellipsize(msg, tp2, avail - 2 * pad, TextUtils.TruncateAt.END).toString()
+                  val w = min(avail, max(tp1.measureText(t1), tp2.measureText(t2)) + 2 * pad)
+                  val h1 = tp1.descent() - tp1.ascent()
+                  val h2 = tp2.descent() - tp2.ascent()
+                  val gap = context.dpf(4f)
+                  val h = pad * 2 + h1 + gap + h2
+                  val x = loc[0] + (sw - w) / 2f
+                  val nearTop = r != null && r.top < context.dpf(150f)
+                  val y = if (nearTop) sh - context.dpf(120f) else context.dpf(56f)
+                  box.set(x, y, x + w, y + h)
+                  val rad = context.dpf(16f)
+                  c.drawRoundRect(box, rad, rad, bgPaint)
+                  c.drawText(t1, x + pad, y + pad - tp1.ascent(), tp1)
+                  c.drawText(t2, x + pad, y + pad + h1 + gap - tp2.ascent(), tp2)
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/GuiaService.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.accessibilityservice.AccessibilityService
+          import android.content.Context
+          import android.graphics.Rect
+          import android.os.Handler
+          import android.os.Looper
+          import android.os.SystemClock
+          import android.view.accessibility.AccessibilityEvent
+          import android.view.accessibility.AccessibilityNodeInfo
+          import android.view.inputmethod.InputMethodManager
+          import android.widget.Toast
+
+          /**
+           * O serviço só LÊ textos da tela e desenha efeitos. Nunca clica nem rola nada sozinho.
+           */
+          class GuiaService : AccessibilityService() {
+              companion object {
+                  @Volatile var instance: GuiaService? = null
+              }
+
+              private val h = Handler(Looper.getMainLooper())
+              lateinit var overlay: FinderOverlay
+              lateinit var blur: EdgeBlur
+              lateinit var ios: IosAnim
+
+              private var lastScan = 0L
+              private var scanPending = false
+              private var fgPkg: String? = null
+              private var imePk: Set<String> = emptySet()
+              private var imeAt = 0L
+
+              private val scanR = Runnable {
+                  scanPending = false
+                  lastScan = SystemClock.uptimeMillis()
+                  scanFinder()
+              }
+
+              override fun onServiceConnected() {
+                  super.onServiceConnected()
+                  Prefs.init(this)
+                  overlay = FinderOverlay(this)
+                  blur = EdgeBlur(this)
+                  ios = IosAnim(this)
+                  instance = this
+                  if (Prefs.getBool("notif_on", true)) NotifHelper.show(this)
+              }
+
+              override fun onInterrupt() {}
+
+              override fun onUnbind(intent: android.content.Intent?): Boolean {
+                  teardown()
+                  return super.onUnbind(intent)
+              }
+
+              override fun onDestroy() {
+                  teardown()
+                  super.onDestroy()
+              }
+
+              private fun teardown() {
+                  instance = null
+                  h.removeCallbacksAndMessages(null)
+                  FinderState.stop()
+                  if (::overlay.isInitialized) overlay.hide()
+                  if (::blur.isInitialized) blur.destroy()
+                  if (::ios.isInitialized) ios.destroy()
+              }
+
+              private fun ignored(pkg: String): Boolean {
+                  if (pkg == "com.android.systemui" || pkg == "android") return true
+                  val now = SystemClock.uptimeMillis()
+                  if (now - imeAt > 30_000L) {
+                      imeAt = now
+                      try {
+                          val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+                          imePk = imm.enabledInputMethodList.map { it.packageName }.toSet()
+                      } catch (e: Exception) { }
+                  }
+                  return imePk.contains(pkg)
+              }
+
+              override fun onAccessibilityEvent(e: AccessibilityEvent?) {
+                  if (e == null) return
+                  val pkg = e.packageName?.toString() ?: ""
+                  val own = pkg == packageName
+                  when (e.eventType) {
+                      AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+                          if (!own) {
+                              finderClick(e)
+                              ios.onClick(e, pkg)
+                          }
+                      }
+                      AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
+                          if (pkg.isNotEmpty() && !ignored(pkg)) {
+                              val prev = fgPkg
+                              if (pkg != prev) {
+                                  fgPkg = pkg
+                                  blur.onAppChange()
+                                  ios.onAppChange(prev, pkg)
+                              }
+                          }
+                          if (!own) scheduleScan()
+                      }
+                      AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                          if (!own) {
+                              blur.onScroll(e)
+                              scheduleScan()
+                          }
+                      }
+                      AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                          if (!own) scheduleScan()
+                      }
+                  }
+              }
+
+              // ---------------- achador / guiado ----------------
+
+              /** Mostra o banner na hora e agenda um scan (usado ao iniciar uma busca ou guia). */
+              fun kick() {
+                  val had = overlay.itemRect
+                  val b = banner(had != null)
+                  overlay.update(had, b.first, b.second)
+                  lastScan = 0L
+                  scheduleScan()
+              }
+
+              private fun scheduleScan() {
+                  if (!FinderState.active()) return
+                  if (scanPending) return
+                  val wait = (150L - (SystemClock.uptimeMillis() - lastScan)).coerceAtLeast(0L)
+                  scanPending = true
+                  h.postDelayed(scanR, wait)
+              }
+
+              private fun banner(found: Boolean): Pair<String, String> {
+                  val now = SystemClock.uptimeMillis()
+                  if (FinderState.guided()) {
+                      val st = FinderState.current() ?: return Pair("", "")
+                      val n = FinderState.steps.size
+                      val i = FinderState.idx + 1
+                      if (!found && FinderState.semAchar != 0L && now - FinderState.semAchar > 6000L) {
+                          return Pair(
+                              "Fora do caminho?",
+                              "Não vejo \"" + Util.primeiro(st.alvo, 30) + "\". Volte (←) ou role a lista."
+                          )
+                      }
+                      val titulo = if (st.toques > 1) {
+                          "Passo $i/$n - toque ${st.toques}x (já foi ${FinderState.cliques})"
+                      } else {
+                          "Passo $i/$n"
+                      }
+                      return Pair(titulo, if (found) st.instrucao else st.instrucao + " (role a lista)")
+                  }
+                  val nome = Util.primeiro(FinderState.alvo, 30)
+                  return if (found) Pair("Achei! Toque aqui", "\"" + nome + "\"")
+                  else Pair("Procurando", "\"" + nome + "\" - role a lista ou use a lupa")
+              }
+
+              private fun scanFinder() {
+                  if (!FinderState.active()) {
+                      overlay.hide()
+                      return
+                  }
+                  val root = rootInActiveWindow ?: return
+                  if (root.packageName?.toString() == packageName) return
+                  var rect = findRect(root, FinderState.needles())
+                  if (rect == null && FinderState.guided() && FinderState.idx + 1 < FinderState.steps.size) {
+                      // sem achar o passo atual, mas a tela já mostra o PRÓXIMO: avança
+                      val prox = FinderState.needlesOf(FinderState.steps[FinderState.idx + 1].alvo)
+                      if (findRect(root, prox) != null) {
+                          FinderState.idx = FinderState.idx + 1
+                          FinderState.cliques = 0
+                          FinderState.semAchar = 0L
+                          FinderState.renew()
+                          rect = findRect(root, FinderState.needles())
+                      }
+                  }
+                  if (rect != null) {
+                      FinderState.semAchar = 0L
+                      FinderState.renew()
+                      val b = banner(true)
+                      overlay.update(rect, b.first, b.second)
+                  } else {
+                      if (FinderState.semAchar == 0L) {
+                          FinderState.semAchar = SystemClock.uptimeMillis()
+                          h.postDelayed({ if (FinderState.active()) scanFinder() }, 6200L)
+                      }
+                      val b = banner(false)
+                      overlay.update(null, b.first, b.second)
+                  }
+              }
+
+              /** Busca em largura (até 1500 nós) por um texto/descrição que contenha algum dos termos. */
+              private fun findRect(root: AccessibilityNodeInfo, needles: List<String>): Rect? {
+                  if (needles.isEmpty()) return null
+                  val q = ArrayDeque<AccessibilityNodeInfo>()
+                  q.addLast(root)
+                  var visited = 0
+                  while (q.isNotEmpty() && visited < 1500) {
+                      val n = q.removeFirst()
+                      visited++
+                      val raw = (n.text?.toString() ?: "") + " " + (n.contentDescription?.toString() ?: "")
+                      if (raw.isNotBlank() && n.isVisibleToUser) {
+                          val t = Util.norm(raw)
+                          if (needles.any { t.contains(it) }) {
+                              val r = climb(n)
+                              if (r != null) return r
+                          }
+                      }
+                      for (i in 0 until n.childCount) {
+                          val c = n.getChild(i)
+                          if (c != null) q.addLast(c)
+                      }
+                  }
+                  return null
+              }
+
+              /** Sobe até 4 pais procurando algo clicável; se não achar, usa o próprio nó. */
+              private fun climb(n: AccessibilityNodeInfo): Rect? {
+                  var cur: AccessibilityNodeInfo? = n
+                  var target = n
+                  var up = 0
+                  while (cur != null && up <= 4) {
+                      if (cur.isClickable) {
+                          target = cur
+                          break
+                      }
+                      cur = cur.parent
+                      up++
+                  }
+                  val r = Rect()
+                  target.getBoundsInScreen(r)
+                  return if (r.width() > 0 && r.height() > 0) r else null
+              }
+
+              /** O item destacado foi tocado? Só compara o clique com a posição; nunca clica. */
+              private fun finderClick(e: AccessibilityEvent) {
+                  if (!FinderState.active()) return
+                  val item = overlay.itemRect ?: return
+                  val src = e.source ?: return
+                  val r = Rect()
+                  src.getBoundsInScreen(r)
+                  if (r.width() <= 0 || r.height() <= 0) return
+                  if (!r.contains(item.centerX(), item.centerY())) return
+                  if (r.height() > item.height() * 2 + 60) return
+                  if (!FinderState.guided()) {
+                      FinderState.stop()
+                      overlay.hide()
+                      return
+                  }
+                  FinderState.cliques = FinderState.cliques + 1
+                  val st = FinderState.current() ?: return
+                  if (FinderState.cliques >= st.toques) {
+                      FinderState.idx = FinderState.idx + 1
+                      FinderState.cliques = 0
+                      FinderState.semAchar = 0L
+                      if (FinderState.idx >= FinderState.steps.size) {
+                          FinderState.stop()
+                          overlay.hide()
+                          Toast.makeText(this, "Pronto! Guia concluído", Toast.LENGTH_LONG).show()
+                          return
+                      }
+                      FinderState.renew()
+                  }
+                  kick()
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/Guides.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.content.Context
+          import android.content.Intent
+          import android.net.Uri
+          import android.provider.Settings
+
+          class Atalho(val nome: String, val intent: (Context) -> Intent)
+
+          class Guide(
+              val id: String,
+              val titulo: String,
+              val curto: String,
+              val chaves: List<String>,
+              val passos: String,
+              val steps: List<Step>,
+              val atalho: ((Context) -> Intent)?,
+              val inicio: ((Context) -> Intent)?
+          )
+
+          private fun pkgUri(c: Context): Uri = Uri.parse("package:" + c.packageName)
+
+          val ATALHOS: List<Atalho> = listOf(
+              Atalho("Opções do desenvolvedor") { Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) },
+              Atalho("Acessibilidade") { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
+              Atalho("Sobrepor apps deste app") { Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri(it)) },
+              Atalho("Bateria sem limite") { Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) },
+              Atalho("Notificações deste app") {
+                  Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, it.packageName)
+              },
+              Atalho("Instalar apps desconhecidos") { Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkgUri(it)) },
+              Atalho("Info deste app") { Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkgUri(it)) },
+              Atalho("Sobre o telefone") { Intent(Settings.ACTION_DEVICE_INFO_SETTINGS) },
+              Atalho("Tela") { Intent(Settings.ACTION_DISPLAY_SETTINGS) },
+              Atalho("Acesso ao uso") { Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS) },
+              Atalho("Economia de bateria") { Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS) },
+              Atalho("Armazenamento") { Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS) },
+              Atalho("Wi-Fi") { Intent(Settings.ACTION_WIFI_SETTINGS) },
+              Atalho("Bluetooth") { Intent(Settings.ACTION_BLUETOOTH_SETTINGS) },
+              Atalho("Idioma") { Intent(Settings.ACTION_LOCALE_SETTINGS) },
+              Atalho("Teclado") { Intent(Settings.ACTION_INPUT_METHOD_SETTINGS) },
+              Atalho("Modificar ajustes do sistema") { Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, pkgUri(it)) }
+          )
+
+          private val atalhoDev: (Context) -> Intent = { Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS) }
+
+          val GUIAS: List<Guide> = listOf(
+              Guide(
+                  "dev", "Ativar Opções do desenvolvedor", "Dev",
+                  listOf("desenvolvedor", "numero da versao", "developer", "build number"),
+                  "1) Abra Configurações > Sobre o telefone (Samsung: Informações do software).\n" +
+                      "2) Toque 7 vezes em \"Número da versão\" (Xiaomi: \"Versão do MIUI\" ou \"Versão do HyperOS\"). Se pedir, digite o PIN.\n" +
+                      "3) Volte e procure \"Opções do desenvolvedor\" (Samsung: no fim da lista; Pixel: dentro de Sistema; Xiaomi: em Configurações adicionais).",
+                  listOf(
+                      Step("Toque em Informações do software", "Informações do software|Software information"),
+                      Step(
+                          "Toque 7 vezes em Número da versão",
+                          "Número da versão|Build number|Versão do MIUI|Versão do HyperOS", 7
+                      ),
+                      Step("Volte e toque em Opções do desenvolvedor", "Opções do desenvolvedor|Developer options")
+                  ),
+                  atalhoDev,
+                  { Intent(Settings.ACTION_DEVICE_INFO_SETTINGS) }
+              ),
+              Guide(
+                  "usb", "Ligar Depuração USB", "USB",
+                  listOf("depuracao", "usb debugging", "debug"),
+                  "1) Ative as Opções do desenvolvedor (guia anterior).\n" +
+                      "2) Dentro delas, role até \"Depuração USB\" e ligue.\n" +
+                      "3) Confirme o aviso que aparecer.",
+                  listOf(Step("Role até Depuração USB e toque nela", "Depuração USB|USB debugging")),
+                  atalhoDev,
+                  null
+              ),
+              Guide(
+                  "anim", "Zerar animações do sistema", "Anim.",
+                  listOf("animacao", "animacoes", "animation"),
+                  "1) Abra as Opções do desenvolvedor.\n" +
+                      "2) Role até a seção de desenho.\n" +
+                      "3) Toque em cada escala (janela, transição e Animator) e escolha \"Animação desativada\".",
+                  listOf(
+                      Step(
+                          "Toque em Escala de animação da janela e escolha desativada",
+                          "Escala de animação da janela|Window animation scale"
+                      ),
+                      Step(
+                          "Toque em Escala de animação de transição e escolha desativada",
+                          "Escala de animação de transição|Transition animation scale"
+                      ),
+                      Step(
+                          "Toque em Escala de duração do Animator e escolha desativada",
+                          "Escala de duração do Animator|Animator duration scale"
+                      )
+                  ),
+                  atalhoDev,
+                  null
+              ),
+              Guide(
+                  "acess", "Ligar a acessibilidade do Guia Config", "Acessib.",
+                  listOf("acessibilidade", "accessibility"),
+                  "1) Abra Configurações > Acessibilidade.\n" +
+                      "2) Toque em \"Apps instalados\" (ou \"Serviços baixados\").\n" +
+                      "3) Toque em \"Guia Config\" e ligue o botão, confirmando o aviso.\n\n" +
+                      "Se o botão estiver cinza (Android 13+): vá em Configurações > Apps > Guia Config, toque no menu ⋮ " +
+                      "(canto superior) e em \"Permitir configurações restritas\". Depois volte e ligue.\n\n" +
+                      "O serviço só lê os textos da tela pra destacar a opção; ele nunca clica nem rola nada sozinho.",
+                  listOf(
+                      Step(
+                          "Toque em Apps instalados (ou Serviços baixados)",
+                          "Apps instalados|Aplicativos instalados|Serviços baixados|Serviços instalados|Installed apps|Downloaded apps"
+                      ),
+                      Step("Toque em Guia Config", "Guia Config"),
+                      Step(
+                          "Ligue o botão e confirme",
+                          "Usar Guia Config|Use Guia Config|Usar serviço|Use service|Desativado|Desligado"
+                      )
+                  ),
+                  { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) },
+                  null
+              ),
+              Guide(
+                  "bat", "Tirar o limite de bateria do app", "Bateria",
+                  listOf("bateria", "battery"),
+                  "1) Abra a lista de otimização de bateria.\n" +
+                      "2) Ache o Guia Config.\n" +
+                      "3) Marque \"Sem restrições\" (ou \"Não otimizado\").",
+                  listOf(
+                      Step("Ache o Guia Config na lista", "Guia Config"),
+                      Step("Marque Sem restrições", "Sem restrições|Unrestricted|Não otimizado|Sem restricoes")
+                  ),
+                  { Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) },
+                  null
+              ),
+              Guide(
+                  "desc", "Permitir instalar apps desconhecidos", "Instalar",
+                  listOf("desconhecid", "instalar app", "unknown"),
+                  "Na tela que abrir, ligue \"Permitir desta fonte\" para este app.",
+                  listOf(Step("Ligue Permitir desta fonte", "Permitir desta fonte|Allow from this source")),
+                  { Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkgUri(it)) },
+                  null
+              ),
+              Guide(
+                  "sobre", "Sobrepor outros apps", "Sobrepor",
+                  listOf("sobrepor", "sobreposicao", "overlay"),
+                  "Na tela que abrir, ligue \"Permitir sobreposição\" (Exibir sobre outros apps).",
+                  listOf(
+                      Step(
+                          "Ligue Permitir sobreposição",
+                          "Sobrepor a outros apps|Exibir sobre outros apps|Permitir sobreposição|Display over other apps"
+                      )
+                  ),
+                  { Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkgUri(it)) },
+                  null
+              ),
+              Guide(
+                  "notif", "Ligar as notificações", "Notif.",
+                  listOf("notificac", "notification"),
+                  "Na tela que abrir, ligue \"Permitir notificações\".",
+                  listOf(
+                      Step(
+                          "Ligue Permitir notificações",
+                          "Permitir notificações|Mostrar notificações|Allow notifications|Show notifications|Todas as notificações"
+                      )
+                  ),
+                  { Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, it.packageName) },
+                  null
+              )
+          )
+
+          fun findGuide(id: String): Guide? = GUIAS.firstOrNull { it.id == id }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/IosAnim.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.accessibilityservice.AccessibilityService
+          import android.animation.Animator
+          import android.animation.AnimatorListenerAdapter
+          import android.animation.ValueAnimator
+          import android.content.Context
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.content.res.Configuration
+          import android.graphics.Canvas
+          import android.graphics.Paint
+          import android.graphics.PixelFormat
+          import android.graphics.Rect
+          import android.graphics.RectF
+          import android.os.Handler
+          import android.os.Looper
+          import android.os.SystemClock
+          import android.view.Gravity
+          import android.view.View
+          import android.view.WindowManager
+          import android.view.accessibility.AccessibilityEvent
+          import android.view.animation.PathInterpolator
+
+          /** Desenho por cima: um retângulo arredondado que cresce do ícone até a tela (e volta). */
+          class IosAnim(private val svc: AccessibilityService) {
+              private enum class St { IDLE, OPENING, FULL, CLOSING }
+
+              private val h = Handler(Looper.getMainLooper())
+              private val wm: WindowManager
+                  get() = svc.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+              private var view: AnimView? = null
+              private var st = St.IDLE
+              private var shown = false
+              private var anim: ValueAnimator? = null
+              private var pendingRect: Rect? = null
+              private var pendingAt = 0L
+              private val iconMap = HashMap<String, Rect>()
+              private var lPkg: String? = null
+              private var lAt = 0L
+              private val timeoutR = Runnable { if (st == St.FULL && !shown) shrink(null) }
+
+              private fun on(): Boolean = Prefs.getBool("anim_on", false)
+              private fun dur(): Long = Prefs.getInt("anim_ms", 380).toLong()
+
+              /** Pacote do launcher (cache de 15 s). */
+              private fun launcher(): String? {
+                  val now = SystemClock.uptimeMillis()
+                  if (lAt != 0L && now - lAt < 15_000L) return lPkg
+                  lAt = now
+                  val pm = svc.packageManager
+                  val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                  var p: String? = null
+                  try { p = pm.resolveActivity(i, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName } catch (e: Exception) { }
+                  if (p == null || p == "android") {
+                      try { p = pm.queryIntentActivities(i, 0).firstOrNull()?.activityInfo?.packageName } catch (e: Exception) { }
+                  }
+                  lPkg = p
+                  return p
+              }
+
+              private fun color(): Int {
+                  val mode = Prefs.getInt("anim_color", 0)
+                  val night = (svc.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                      Configuration.UI_MODE_NIGHT_YES
+                  val dark = mode == 1 || (mode == 0 && night)
+                  return if (dark) 0xFF0B0B0D.toInt() else 0xFFF2F2F4.toInt()
+              }
+
+              // ---------- gatilhos ----------
+
+              fun onClick(e: AccessibilityEvent, pkg: String) {
+                  if (!on()) return
+                  val l = launcher() ?: return
+                  if (pkg != l) return
+                  val src = e.source ?: return
+                  val r = Rect()
+                  src.getBoundsInScreen(r)
+                  val min = svc.dp(36)
+                  val max = svc.dp(180)
+                  if (r.width() in min..max && r.height() in min..max) {
+                      pendingRect = Rect(r)
+                      pendingAt = SystemClock.uptimeMillis()
+                      open(r)
+                  }
+              }
+
+              fun onAppChange(prev: String?, cur: String) {
+                  if (!on()) return
+                  val l = launcher() ?: return
+                  val pr = pendingRect
+                  if (prev == l && cur != l && pr != null && SystemClock.uptimeMillis() - pendingAt < 1800L) {
+                      iconMap[cur] = Rect(pr)
+                      appShown()
+                  } else if (cur == l && prev != null && prev != l) {
+                      close(iconMap[prev])
+                  }
+              }
+
+              // ---------- animação ----------
+
+              private fun ensureView(): AnimView? {
+                  val cv = view
+                  if (cv != null) return cv
+                  val v = AnimView(svc)
+                  val lp = WindowManager.LayoutParams(
+                      WindowManager.LayoutParams.MATCH_PARENT,
+                      WindowManager.LayoutParams.MATCH_PARENT,
+                      WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                      WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                          WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                          WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                          WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                      PixelFormat.TRANSLUCENT
+                  )
+                  lp.gravity = Gravity.TOP or Gravity.START
+                  return try {
+                      wm.addView(v, lp)
+                      view = v
+                      v
+                  } catch (e: Exception) {
+                      null
+                  }
+              }
+
+              private fun cleanup() {
+                  h.removeCallbacks(timeoutR)
+                  anim?.cancel()
+                  anim = null
+                  val v = view
+                  if (v != null) {
+                      try { wm.removeView(v) } catch (e: Exception) { }
+                  }
+                  view = null
+                  st = St.IDLE
+              }
+
+              private fun animate(from: Float, to: Float, ms: Long, done: () -> Unit) {
+                  val v = view ?: return
+                  anim?.cancel()
+                  val a = ValueAnimator.ofFloat(from, to)
+                  a.duration = ms
+                  a.interpolator = PathInterpolator(0.22f, 1f, 0.36f, 1f)
+                  a.addUpdateListener {
+                      v.t = it.animatedValue as Float
+                      v.invalidate()
+                  }
+                  a.addListener(object : AnimatorListenerAdapter() {
+                      private var canceled = false
+                      override fun onAnimationCancel(animation: Animator) {
+                          canceled = true
+                      }
+
+                      override fun onAnimationEnd(animation: Animator) {
+                          if (!canceled) done()
+                      }
+                  })
+                  anim = a
+                  a.start()
+              }
+
+              private fun open(rect: Rect) {
+                  cleanup()
+                  val v = ensureView() ?: return
+                  v.icon.set(rect)
+                  v.t = 0f
+                  v.alphaF = 1f
+                  v.color = color()
+                  st = St.OPENING
+                  shown = false
+                  animate(0f, 1f, dur()) {
+                      st = St.FULL
+                      if (shown) fadeOut(180L) else h.postDelayed(timeoutR, 1400L)
+                  }
+              }
+
+              private fun appShown() {
+                  shown = true
+                  if (st == St.FULL) {
+                      h.removeCallbacks(timeoutR)
+                      fadeOut(90L)
+                  }
+              }
+
+              private fun fadeOut(ms: Long) {
+                  val v = view ?: return
+                  anim?.cancel()
+                  val a = ValueAnimator.ofFloat(1f, 0f)
+                  a.duration = ms
+                  a.addUpdateListener {
+                      v.alphaF = it.animatedValue as Float
+                      v.invalidate()
+                  }
+                  a.addListener(object : AnimatorListenerAdapter() {
+                      private var canceled = false
+                      override fun onAnimationCancel(animation: Animator) {
+                          canceled = true
+                      }
+
+                      override fun onAnimationEnd(animation: Animator) {
+                          if (!canceled) cleanup()
+                      }
+                  })
+                  anim = a
+                  a.start()
+              }
+
+              /** Encolhe de tela cheia até o ícone. */
+              private fun shrink(rect: Rect?) {
+                  val v = view ?: return
+                  val r = rect
+                  if (r != null) {
+                      v.icon.set(r)
+                  } else {
+                      val dm = svc.resources.displayMetrics
+                      val s = svc.dpf(56f)
+                      val cx = dm.widthPixels / 2f
+                      val cy = dm.heightPixels * 0.9f
+                      v.icon.set(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2)
+                  }
+                  st = St.CLOSING
+                  animate(1f, 0f, dur()) { cleanup() }
+              }
+
+              private fun close(rect: Rect?) {
+                  cleanup()
+                  val v = ensureView() ?: return
+                  v.t = 1f
+                  v.alphaF = 1f
+                  v.color = color()
+                  shrink(rect)
+              }
+
+              fun destroy() {
+                  h.removeCallbacksAndMessages(null)
+                  cleanup()
+              }
+          }
+
+          private class AnimView(ctx: Context) : View(ctx) {
+              val icon = RectF()
+              var t = 0f
+              var alphaF = 1f
+              var color = 0xFF0B0B0D.toInt()
+              private val loc = IntArray(2)
+              private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+              private val r = RectF()
+
+              private fun lerp(a: Float, b: Float, k: Float): Float = a + (b - a) * k
+
+              override fun onDraw(c: Canvas) {
+                  getLocationOnScreen(loc)
+                  c.save()
+                  c.translate(-loc[0].toFloat(), -loc[1].toFloat())   // coordenadas de tela = coordenadas do canvas
+                  val sl = loc[0].toFloat()
+                  val st = loc[1].toFloat()
+                  val sr = sl + width
+                  val sb = st + height
+                  r.set(lerp(icon.left, sl, t), lerp(icon.top, st, t), lerp(icon.right, sr, t), lerp(icon.bottom, sb, t))
+                  val small = 0.23f * minOf(icon.width(), icon.height())
+                  val rad = lerp(small, context.dpf(38f), t)
+                  p.color = color
+                  p.alpha = (255f * alphaF).toInt().coerceIn(0, 255)
+                  c.drawRoundRect(r, rad, rad, p)
+                  c.restore()
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/MainActivity.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.Manifest
+          import android.app.Activity
+          import android.app.AlertDialog
+          import android.content.Intent
+          import android.content.pm.PackageManager
+          import android.graphics.BitmapFactory
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.ImageView
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+          import java.net.URLEncoder
+
+          class MainActivity : Activity() {
+              private lateinit var status: TextView
+              private lateinit var corBtn: Button
+
+              @Suppress("DEPRECATION")
+              private fun versaoInstalada(): String {
+                  return try {
+                      val pi = packageManager.getPackageInfo(packageName, 0)
+                      val code: Long = if (Build.VERSION.SDK_INT >= 28) pi.longVersionCode else pi.versionCode.toLong()
+                      "Versão instalada: " + pi.versionName + " (código " + code + ")"
+                  } catch (e: Exception) {
+                      "Versão instalada: ?"
+                  }
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  Prefs.init(this)
+                  window.statusBarColor = Ui.BG
+                  window.navigationBarColor = Ui.BG
+
+                  val sv = ScrollView(this)
+                  sv.setBackgroundColor(Ui.BG)
+                  val col = LinearLayout(this)
+                  col.orientation = LinearLayout.VERTICAL
+                  col.setPadding(dp(16), dp(16), dp(16), dp(32))
+                  sv.addView(col)
+                  setContentView(sv)
+
+                  col.put(Ui.text(this, "Guia Config", 28f, Ui.TXT, true), 0)
+                  col.put(Ui.text(this, "Ache opções escondidas das Configurações em qualquer marca.", 14f, Ui.SEC), 2)
+                  col.put(Ui.text(this, versaoInstalada(), 12f, Ui.SEC), 2)
+
+                  // ---------- permissão ----------
+                  val perm = Ui.card(this, "Permissão")
+                  status = Ui.text(this, "", 15f, Ui.RED, true)
+                  perm.put(status)
+                  perm.put(Ui.btn(this, "Ligar acessibilidade") {
+                      Util.abrir(this, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                  })
+                  perm.put(Ui.btn(this, "Não acho o app lá / botão cinza") {
+                      val g = findGuide("acess")
+                      if (g != null) showGuide(g)
+                  }, 6)
+                  col.put(perm, 16)
+
+                  // ---------- achador ----------
+                  val ach = Ui.card(this, "Achar opção na tela")
+                  ach.put(Ui.text(this, "O app só lê os textos da tela e destaca onde está. Quem toca é você.", 13f, Ui.SEC))
+                  val et = EditText(this)
+                  et.hint = "ex: Número da versão"
+                  et.setTextColor(Ui.TXT)
+                  et.setHintTextColor(Ui.SEC)
+                  et.setSingleLine()
+                  ach.put(et)
+                  ach.put(Ui.btn(this, "Achar") {
+                      val t = et.text.toString().trim()
+                      if (t.isEmpty()) {
+                          Toast.makeText(this, "Digite o que você procura.", Toast.LENGTH_SHORT).show()
+                      } else {
+                          Finder.start(this, t)
+                      }
+                  }, 6)
+                  ach.put(Ui.btn(this, "🎤 Falar a opção") {
+                      startActivity(Intent(this, VozActivity::class.java))
+                  }, 6)
+                  col.put(ach, 12)
+
+                  // ---------- guias ----------
+                  val gs = Ui.card(this, "Guias (só avançam quando você acerta)")
+                  for (g in GUIAS) {
+                      gs.put(Ui.btn(this, g.titulo) { showGuide(g) }, 6)
+                  }
+                  col.put(gs, 12)
+
+                  // ---------- atalhos ----------
+                  val at = Ui.card(this, "Atalhos diretos")
+                  var i = 0
+                  while (i < ATALHOS.size) {
+                      val row = LinearLayout(this)
+                      row.orientation = LinearLayout.HORIZONTAL
+                      for (j in 0..1) {
+                          val a = ATALHOS.getOrNull(i + j)
+                          val v: View = if (a != null) Ui.btn(this, a.nome) { Util.abrir(this, a.intent(this)) } else View(this)
+                          val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                          lp.setMargins(dp(2), 0, dp(2), 0)
+                          row.addView(v, lp)
+                      }
+                      at.put(row, 6)
+                      i += 2
+                  }
+                  col.put(at, 12)
+
+                  // ---------- blur ----------
+                  val bl = Ui.card(this, "Blur nas bordas")
+                  bl.put(Ui.text(this, "Borra as bordas da tela quando você rola rápido ou troca de app.", 13f, Ui.SEC))
+                  bl.put(Ui.toggle(this, "Ligar blur", Prefs.getBool("blur_on", true)) { Prefs.putBool("blur_on", it) })
+                  bl.put(Ui.slider(this, "Intensidade", 0, 100, Prefs.getInt("blur_level", 60),
+                      { "$it%" }, { Prefs.putInt("blur_level", it) }, { testarBlur() }))
+                  bl.put(Ui.slider(this, "Largura da borda", 16, 140, Prefs.getInt("blur_width", 56),
+                      { "$it dp" }, { Prefs.putInt("blur_width", it) }, { testarBlur() }))
+                  bl.put(Ui.slider(this, "Sensibilidade", 0, 100, Prefs.getInt("blur_sens", 50),
+                      { "$it%" }, { Prefs.putInt("blur_sens", it) }, { testarBlur() }))
+                  bl.put(Ui.slider(this, "Tempo que fica", 100, 1500, Prefs.getInt("blur_hold", 350),
+                      { "$it ms" }, { Prefs.putInt("blur_hold", it) }, { testarBlur() }))
+                  bl.put(Ui.btn(this, "Testar blur") { testarBlur() }, 6)
+                  col.put(bl, 12)
+
+                  // ---------- animação ----------
+                  val an = Ui.card(this, "Animação estilo iOS")
+                  an.put(Ui.text(this,
+                      "É um desenho por cima (não troca a animação real do sistema). Convém zerar as animações do sistema pra não brigarem.",
+                      13f, Ui.SEC))
+                  an.put(Ui.toggle(this, "Ligar animação", Prefs.getBool("anim_on", false)) { Prefs.putBool("anim_on", it) })
+                  an.put(Ui.slider(this, "Duração", 200, 700, Prefs.getInt("anim_ms", 380),
+                      { "$it ms" }, { Prefs.putInt("anim_ms", it) }, null))
+                  corBtn = Ui.btn(this, corTexto()) {
+                      Prefs.putInt("anim_color", (Prefs.getInt("anim_color", 0) + 1) % 3)
+                      corBtn.text = corTexto()
+                  }
+                  an.put(corBtn, 6)
+                  an.put(Ui.btn(this, "Zerar animações do sistema") { escalas(0f) }, 6)
+                  an.put(Ui.btn(this, "Voltar animações do sistema (1x)") { escalas(1f) }, 6)
+                  col.put(an, 12)
+
+                  // ---------- notificação ----------
+                  val nt = Ui.card(this, "Notificação de atalho")
+                  nt.put(Ui.toggle(this, "Mostrar notificação fixa", Prefs.getBool("notif_on", true)) {
+                      Prefs.putBool("notif_on", it)
+                      NotifHelper.sync(this)
+                  })
+                  col.put(nt, 12)
+
+                  // ---------- console ----------
+                  col.put(ConsoleCard(this).build(), 12)
+
+                  if (Build.VERSION.SDK_INT >= 33 &&
+                      checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                  ) {
+                      requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                  }
+              }
+
+              override fun onResume() {
+                  super.onResume()
+                  if (Util.a11yOn()) {
+                      status.text = "Acessibilidade: LIGADA"
+                      status.setTextColor(Ui.ACC)
+                  } else {
+                      status.text = "Acessibilidade: DESLIGADA"
+                      status.setTextColor(Ui.RED)
+                  }
+                  NotifHelper.sync(this)
+              }
+
+              private fun corTexto(): String = when (Prefs.getInt("anim_color", 0)) {
+                  1 -> "Cor: escura"
+                  2 -> "Cor: clara"
+                  else -> "Cor: automática"
+              }
+
+              private fun testarBlur() {
+                  val s = GuiaService.instance
+                  if (s == null) {
+                      Toast.makeText(this, "Ligue a acessibilidade do Guia Config primeiro.", Toast.LENGTH_SHORT).show()
+                  } else {
+                      s.blur.pulse(1f)
+                  }
+              }
+
+              private fun escalas(v: Float) {
+                  try {
+                      for (k in arrayOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale")) {
+                          Settings.Global.putFloat(contentResolver, k, v)
+                      }
+                      Toast.makeText(this, if (v == 0f) "Animações do sistema zeradas." else "Animações do sistema em 1x.", Toast.LENGTH_SHORT).show()
+                  } catch (e: SecurityException) {
+                      AlertDialog.Builder(this)
+                          .setTitle("Falta uma permissão")
+                          .setMessage("Rode no computador:\n\nadb shell pm grant com.resenha.guiaconfig android.permission.WRITE_SECURE_SETTINGS")
+                          .setPositiveButton("Ver guia") { _, _ ->
+                              val g = findGuide("anim")
+                              if (g != null) showGuide(g)
+                          }
+                          .setNegativeButton("Fechar", null)
+                          .show()
+                  }
+              }
+
+              private fun showGuide(g: Guide) {
+                  val box = LinearLayout(this)
+                  box.orientation = LinearLayout.VERTICAL
+                  box.setPadding(dp(20), dp(8), dp(20), 0)
+                  try {
+                      val ins = assets.open("guias/" + g.id + ".png")
+                      val bmp = BitmapFactory.decodeStream(ins)
+                      ins.close()
+                      if (bmp != null) {
+                          val iv = ImageView(this)
+                          iv.setImageBitmap(bmp)
+                          iv.adjustViewBounds = true
+                          box.addView(iv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                      }
+                  } catch (e: Exception) { }
+                  val tv = TextView(this)
+                  tv.text = g.passos
+                  tv.textSize = 15f
+                  box.addView(tv)
+                  val sc = ScrollView(this)
+                  sc.addView(box)
+
+                  val b = AlertDialog.Builder(this)
+                      .setTitle(g.titulo)
+                      .setView(sc)
+                      .setPositiveButton("Guiar passo a passo") { _, _ -> Guiado.iniciar(this, g) }
+                  val atalho = g.atalho
+                  if (atalho != null) {
+                      b.setNeutralButton("Abrir atalho") { _, _ -> Util.abrir(this, atalho(this)) }
+                  }
+                  b.setNegativeButton("Fotos na web") { _, _ ->
+                      val q = URLEncoder.encode(g.titulo + " " + Build.MANUFACTURER + " " + Build.MODEL + " android", "UTF-8")
+                      Util.abrir(this, Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?tbm=isch&q=" + q)))
+                  }
+                  b.show()
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/NotifHelper.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.app.RemoteInput
+          import android.content.Context
+          import android.content.Intent
+          import android.graphics.drawable.Icon
+          import android.os.Build
+          import android.view.View
+          import android.widget.RemoteViews
+
+          /** Notificação fixa (id 7) com 5 atalhos (chips) + ações Painel / Achar / Falar. */
+          object NotifHelper {
+              private const val CH = "atalho"
+              private const val ID = 7
+
+              private fun mgr(ctx: Context): NotificationManager = ctx.getSystemService(NotificationManager::class.java)
+
+              fun sync(ctx: Context) {
+                  if (Prefs.getBool("notif_on", true)) show(ctx) else hide(ctx)
+              }
+
+              fun hide(ctx: Context) {
+                  try { mgr(ctx).cancel(ID) } catch (e: Exception) { }
+              }
+
+              fun show(ctx: Context) {
+                  try {
+                      val nm = mgr(ctx)
+                      nm.createNotificationChannel(NotificationChannel(CH, "Atalho do Guia Config", NotificationManager.IMPORTANCE_LOW))
+                      val imm = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                      val mut = (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0) or PendingIntent.FLAG_UPDATE_CURRENT
+
+                      // chips: requestCode 10..14, cada um com a sua chave
+                      val rv = RemoteViews(ctx.packageName, R.layout.notif_fixados)
+                      val ids = intArrayOf(R.id.c1, R.id.c2, R.id.c3, R.id.c4, R.id.c5)
+                      val top = Fixados.top(5)
+                      for (i in ids.indices) {
+                          val chave = top.getOrNull(i)
+                          if (chave == null) {
+                              rv.setViewVisibility(ids[i], View.GONE)
+                          } else {
+                              rv.setViewVisibility(ids[i], View.VISIBLE)
+                              rv.setTextViewText(ids[i], Fixados.rotulo(chave))
+                              val ci = Intent(ctx, QuickFindActivity::class.java).putExtra("fixado", chave)
+                              rv.setOnClickPendingIntent(ids[i], PendingIntent.getActivity(ctx, 10 + i, ci, imm))
+                          }
+                      }
+
+                      // ações
+                      val painel = PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java), imm)
+                      val achar = PendingIntent.getActivity(ctx, 2, Intent(ctx, QuickFindActivity::class.java), mut)
+                      val falar = PendingIntent.getActivity(ctx, 3, Intent(ctx, VozActivity::class.java), imm)
+                      val ico = Icon.createWithResource(ctx, R.drawable.ic_notif)
+                      val ri = RemoteInput.Builder("alvo").setLabel("Qual opção você procura?").build()
+                      val aPainel = Notification.Action.Builder(ico, "Painel", painel).build()
+                      val aAchar = Notification.Action.Builder(ico, "Achar", achar).addRemoteInput(ri).build()
+                      val aFalar = Notification.Action.Builder(ico, "Falar", falar).build()
+
+                      val n = Notification.Builder(ctx, CH)
+                          .setSmallIcon(R.drawable.ic_notif)
+                          .setContentTitle("Guia Config")
+                          .setContentText("Toque numa opção pra achar")
+                          .setOngoing(true)
+                          .setOnlyAlertOnce(true)
+                          .setStyle(Notification.DecoratedCustomViewStyle())
+                          .setCustomContentView(rv)
+                          .addAction(aPainel)
+                          .addAction(aAchar)
+                          .addAction(aFalar)
+                          .build()
+                      nm.notify(ID, n)
+                  } catch (e: Exception) { }
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/Prefs.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.app.Application
+          import android.content.Context
+          import android.content.SharedPreferences
+
+          class App : Application() {
+              override fun onCreate() {
+                  super.onCreate()
+                  Prefs.init(this)
+              }
+          }
+
+          /** SharedPreferences "cfg". */
+          object Prefs {
+              private var sp: SharedPreferences? = null
+
+              fun init(c: Context) {
+                  if (sp == null) sp = c.applicationContext.getSharedPreferences("cfg", Context.MODE_PRIVATE)
+              }
+
+              private fun s(): SharedPreferences = sp ?: throw IllegalStateException("Prefs.init não foi chamado")
+
+              fun getInt(k: String, d: Int): Int = s().getInt(k, d)
+              fun putInt(k: String, v: Int) { s().edit().putInt(k, v).apply() }
+              fun getBool(k: String, d: Boolean): Boolean = s().getBoolean(k, d)
+              fun putBool(k: String, v: Boolean) { s().edit().putBoolean(k, v).apply() }
+              fun getStr(k: String, d: String): String = s().getString(k, d) ?: d
+              fun putStr(k: String, v: String) { s().edit().putString(k, v).apply() }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/QuickFindActivity.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.app.Activity
+          import android.app.RemoteInput
+          import android.os.Bundle
+
+          /** Activity sem tela (Theme.NoDisplay): recebe o chip ou o texto digitado na notificação. */
+          class QuickFindActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  Prefs.init(this)
+                  try {
+                      val fix = intent.getStringExtra("fixado")
+                      if (fix != null) {
+                          Fixados.run(this, fix)
+                      } else {
+                          val r = RemoteInput.getResultsFromIntent(intent)
+                          val t = r?.getCharSequence("alvo")?.toString()?.trim() ?: ""
+                          if (t.isNotEmpty()) Finder.start(this, t)
+                      }
+                  } catch (e: Exception) { }
+                  NotifHelper.sync(this)   // refaz a notificação (limpa o campo de texto)
+                  finish()
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/Ui.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.content.Context
+          import android.content.res.ColorStateList
+          import android.graphics.Typeface
+          import android.graphics.drawable.GradientDrawable
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.Button
+          import android.widget.LinearLayout
+          import android.widget.SeekBar
+          import android.widget.Switch
+          import android.widget.TextView
+
+          fun LinearLayout.put(v: View, topDp: Int = 8) {
+              val lp = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+              lp.topMargin = context.dp(topDp)
+              addView(v, lp)
+          }
+
+          object Ui {
+              val BG: Int = 0xFF0F1115.toInt()
+              val CARD: Int = 0xFF1A1D24.toInt()
+              val BTN: Int = 0xFF272B35.toInt()
+              val ACC: Int = 0xFF5EEAD4.toInt()
+              val SEC: Int = 0xFFA0A7B4.toInt()
+              val TXT: Int = 0xFFFFFFFF.toInt()
+              val RED: Int = 0xFFF87171.toInt()
+
+              fun bg(color: Int, r: Float): GradientDrawable {
+                  val g = GradientDrawable()
+                  g.setColor(color)
+                  g.cornerRadius = r
+                  return g
+              }
+
+              fun text(ctx: Context, s: String, sp: Float = 14f, color: Int = TXT, bold: Boolean = false): TextView {
+                  val t = TextView(ctx)
+                  t.text = s
+                  t.textSize = sp
+                  t.setTextColor(color)
+                  if (bold) t.setTypeface(t.typeface, Typeface.BOLD)
+                  return t
+              }
+
+              fun card(ctx: Context, title: String): LinearLayout {
+                  val c = LinearLayout(ctx)
+                  c.orientation = LinearLayout.VERTICAL
+                  c.background = bg(CARD, ctx.dpf(16f))
+                  c.setPadding(ctx.dp(14), ctx.dp(14), ctx.dp(14), ctx.dp(14))
+                  c.addView(text(ctx, title, 17f, ACC, true))
+                  return c
+              }
+
+              fun btn(ctx: Context, s: String, onClick: () -> Unit): Button {
+                  val b = Button(ctx)
+                  b.text = s
+                  b.isAllCaps = false
+                  b.setTextColor(TXT)
+                  b.textSize = 14f
+                  b.background = bg(BTN, ctx.dpf(12f))
+                  b.minHeight = ctx.dp(44)
+                  b.setOnClickListener { onClick() }
+                  return b
+              }
+
+              fun toggle(ctx: Context, s: String, init: Boolean, on: (Boolean) -> Unit): Switch {
+                  val sw = Switch(ctx)
+                  sw.text = s
+                  sw.setTextColor(TXT)
+                  sw.isChecked = init
+                  sw.minHeight = ctx.dp(48)
+                  sw.setOnCheckedChangeListener { _, c -> on(c) }
+                  return sw
+              }
+
+              fun slider(
+                  ctx: Context, name: String, lo: Int, hi: Int, v: Int,
+                  fmt: (Int) -> String, onChange: (Int) -> Unit, onRelease: (() -> Unit)?
+              ): LinearLayout {
+                  val box = LinearLayout(ctx)
+                  box.orientation = LinearLayout.VERTICAL
+                  val t = text(ctx, name + ": " + fmt(v), 13f, SEC)
+                  val s = SeekBar(ctx)
+                  s.min = lo
+                  s.max = hi
+                  s.progress = v
+                  s.progressTintList = ColorStateList.valueOf(ACC)
+                  s.thumbTintList = ColorStateList.valueOf(ACC)
+                  s.contentDescription = name
+                  s.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                      override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
+                          t.text = name + ": " + fmt(p)
+                          if (fromUser) onChange(p)
+                      }
+
+                      override fun onStartTrackingTouch(sb: SeekBar?) {}
+
+                      override fun onStopTrackingTouch(sb: SeekBar?) {
+                          onRelease?.invoke()
+                      }
+                  })
+                  box.addView(t)
+                  box.addView(s)
+                  return box
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/Util.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.content.Context
+          import android.content.Intent
+          import android.os.SystemClock
+          import android.provider.Settings
+          import android.widget.Toast
+          import java.text.Normalizer
+          import java.util.Locale
+
+          fun Context.dp(v: Int): Int = (v * resources.displayMetrics.density + 0.5f).toInt()
+          fun Context.dpf(v: Float): Float = v * resources.displayMetrics.density
+
+          /** Um passo de guia: instrução, textos-alvo separados por "|" e quantos toques precisa. */
+          class Step(val instrucao: String, val alvo: String, val toques: Int = 1)
+
+          object Util {
+              private val marks = Regex("\\p{M}+")
+
+              /** minúsculas e sem acento */
+              fun norm(s: String): String =
+                  Normalizer.normalize(s, Normalizer.Form.NFD).replace(marks, "").lowercase(Locale.ROOT)
+
+              fun abrir(ctx: Context, i: Intent) {
+                  try {
+                      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                      ctx.startActivity(i)
+                  } catch (e: Exception) {
+                      Toast.makeText(ctx, "Esse celular não tem esse atalho. Use o 'Achar opção'.", Toast.LENGTH_LONG).show()
+                  }
+              }
+
+              fun a11yOn(): Boolean = GuiaService.instance != null
+
+              /** primeiro sinônimo de "a|b|c", cortado em [max] caracteres */
+              fun primeiro(alvo: String, max: Int): String {
+                  val p = alvo.split("|")[0].trim()
+                  return if (p.length > max) p.substring(0, max) else p
+              }
+          }
+
+          object FinderState {
+              @Volatile var alvo: String = ""
+              @Volatile var ate: Long = 0L
+              @Volatile var steps: List<Step> = emptyList()
+              @Volatile var idx: Int = 0
+              @Volatile var cliques: Int = 0
+              @Volatile var semAchar: Long = 0L
+
+              fun start(a: String) {
+                  alvo = a
+                  steps = emptyList()
+                  idx = 0
+                  cliques = 0
+                  semAchar = 0L
+                  ate = SystemClock.uptimeMillis() + 120_000L
+              }
+
+              fun startGuided(l: List<Step>) {
+                  alvo = ""
+                  steps = l
+                  idx = 0
+                  cliques = 0
+                  semAchar = 0L
+                  ate = SystemClock.uptimeMillis() + 300_000L
+              }
+
+              fun stop() {
+                  alvo = ""
+                  steps = emptyList()
+                  idx = 0
+                  cliques = 0
+                  semAchar = 0L
+                  ate = 0L
+              }
+
+              fun guided(): Boolean = steps.isNotEmpty()
+
+              fun active(): Boolean {
+                  if (SystemClock.uptimeMillis() >= ate) return false
+                  return if (guided()) idx < steps.size else alvo.isNotEmpty()
+              }
+
+              fun current(): Step? = steps.getOrNull(idx)
+
+              /** renova a validade (guiado: 5 min a cada passo) */
+              fun renew() {
+                  if (guided()) ate = SystemClock.uptimeMillis() + 300_000L
+              }
+
+              fun needlesOf(raw: String): List<String> =
+                  raw.split("|").map { Util.norm(it.trim()) }.filter { it.isNotEmpty() }
+
+              fun needles(): List<String> {
+                  val cur = current()
+                  return needlesOf(if (guided() && cur != null) cur.alvo else alvo)
+              }
+          }
+
+          object Finder {
+              fun start(ctx: Context, alvo: String, inicio: Intent? = null) {
+                  val a = alvo.trim()
+                  if (a.isEmpty()) return
+                  val svc = GuiaService.instance
+                  if (svc == null) {
+                      Toast.makeText(ctx, "Ligue a acessibilidade do Guia Config primeiro.", Toast.LENGTH_LONG).show()
+                      Util.abrir(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                      return
+                  }
+                  Fixados.registrar(ctx, "f:" + a)
+                  FinderState.start(a)
+                  svc.kick()
+                  Util.abrir(ctx, inicio ?: Intent(Settings.ACTION_SETTINGS))
+              }
+          }
+
+          object Guiado {
+              fun iniciar(ctx: Context, g: Guide) {
+                  val svc = GuiaService.instance
+                  val abrir = g.inicio?.invoke(ctx) ?: g.atalho?.invoke(ctx) ?: Intent(Settings.ACTION_SETTINGS)
+                  if (svc == null) {
+                      if (g.id == "acess") {
+                          Toast.makeText(ctx, "Siga os passos do texto: o guiado só funciona depois que a acessibilidade estiver ligada.", Toast.LENGTH_LONG).show()
+                          Util.abrir(ctx, abrir)
+                      } else {
+                          Toast.makeText(ctx, "Ligue a acessibilidade do Guia Config primeiro.", Toast.LENGTH_LONG).show()
+                          Util.abrir(ctx, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                      }
+                      return
+                  }
+                  Fixados.registrar(ctx, "g:" + g.id)
+                  FinderState.startGuided(g.steps)
+                  svc.kick()
+                  Util.abrir(ctx, abrir)
+              }
+          }
+
+          /** Itens mais usados, guardados como "chave<TAB>contagem" por linha. */
+          object Fixados {
+              private const val K = "fixados"
+              private val padrao = listOf("g:dev", "g:usb", "g:anim", "g:acess", "g:bat")
+
+              private fun load(): LinkedHashMap<String, Int> {
+                  val m = LinkedHashMap<String, Int>()
+                  for (ln in Prefs.getStr(K, "").split("\n")) {
+                      if (ln.isBlank()) continue
+                      val p = ln.split("\t")
+                      if (p.size < 2) continue
+                      val n = p[1].toIntOrNull() ?: continue
+                      m[p[0]] = n
+                  }
+                  return m
+              }
+
+              private fun save(m: Map<String, Int>) {
+                  val top = m.entries.sortedByDescending { it.value }.take(40)
+                  Prefs.putStr(K, top.joinToString("\n") { it.key + "\t" + it.value })
+              }
+
+              fun registrar(ctx: Context, chave: String) {
+                  val k = chave.replace('\n', ' ').replace('\t', ' ').trim()
+                  if (k.length < 3) return
+                  val m = load()
+                  m[k] = (m[k] ?: 0) + 1
+                  save(m)
+                  if (Prefs.getBool("notif_on", true)) NotifHelper.show(ctx)
+              }
+
+              fun top(n: Int): List<String> {
+                  val usados = load().entries.sortedByDescending { it.value }.map { it.key }
+                  val out = ArrayList<String>()
+                  for (k in usados + padrao) if (!out.contains(k)) out.add(k)
+                  return out.take(n)
+              }
+
+              fun rotulo(chave: String): String {
+                  if (chave.startsWith("g:")) {
+                      val g = findGuide(chave.substring(2))
+                      return g?.curto ?: chave.substring(2)
+                  }
+                  val s = Util.primeiro(chave.removePrefix("f:"), 60)
+                  return if (s.length > 9) s.substring(0, 8) + "…" else s
+              }
+
+              fun run(ctx: Context, chave: String) {
+                  if (chave.startsWith("g:")) {
+                      val g = findGuide(chave.substring(2)) ?: return
+                      Guiado.iniciar(ctx, g)
+                  } else if (chave.startsWith("f:")) {
+                      Finder.start(ctx, chave.substring(2))
+                  }
+              }
+          }
+
+          object Voz {
+              private val prefixos = listOf(
+                  "onde fica", "onde esta", "onde tem", "como ativar", "como ligar", "como achar",
+                  "como encontrar", "como abrir", "quero achar", "quero ligar", "quero ativar",
+                  "procurar", "achar", "ache", "abrir", "abre", "ligar", "ativar", "o", "a"
+              ).sortedByDescending { it.length }
+
+              fun interpretar(ctx: Context, fala: String) {
+                  val n = Util.norm(fala).trim()
+                  if (n.isEmpty()) return
+                  for (g in GUIAS) {
+                      if (g.chaves.any { n.contains(Util.norm(it)) }) {
+                          Guiado.iniciar(ctx, g)
+                          return
+                      }
+                  }
+                  var s = n
+                  var mudou = true
+                  while (mudou) {
+                      mudou = false
+                      for (p in prefixos) {
+                          if (s.startsWith(p + " ")) {
+                              s = s.substring(p.length).trim()
+                              mudou = true
+                              break
+                          }
+                      }
+                  }
+                  if (s.isEmpty()) {
+                      Toast.makeText(ctx, "Não entendi. Tente de novo.", Toast.LENGTH_SHORT).show()
+                  } else {
+                      Finder.start(ctx, s)
+                  }
+              }
+          }
+          EOF
+          cat > app/src/main/java/com/resenha/guiaconfig/VozActivity.kt <<'EOF'
+          package com.resenha.guiaconfig
+
+          import android.app.Activity
+          import android.content.Intent
+          import android.os.Bundle
+          import android.speech.RecognizerIntent
+          import android.widget.Toast
+
+          /** Theme.Translucent.NoTitleBar: precisa de startActivityForResult pro reconhecedor de voz. */
+          class VozActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  Prefs.init(this)
+                  if (savedInstanceState != null) return
+                  val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                  i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                  i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR")
+                  i.putExtra(RecognizerIntent.EXTRA_PROMPT, "Qual opção você procura?")
+                  try {
+                      @Suppress("DEPRECATION")
+                      startActivityForResult(i, 1)
+                  } catch (e: Exception) {
+                      Toast.makeText(this, "Esse celular não tem reconhecimento de voz.", Toast.LENGTH_LONG).show()
+                      finish()
+                  }
+              }
+
+              @Suppress("DEPRECATION")
+              override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+                  super.onActivityResult(requestCode, resultCode, data)
+                  if (requestCode == 1 && resultCode == RESULT_OK) {
+                      val list = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                      val fala = list?.firstOrNull()
+                      if (fala != null) {
+                          try { Voz.interpretar(this, fala) } catch (e: Exception) { }
+                      }
+                  }
+                  finish()
+              }
+          }
+          EOF
+
+      - name: Compilar
+        run: gradle assembleDebug --no-daemon --stacktrace -PvCode=${{ github.run_number }}
+
+      - name: Publicar o APK em Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "guia-v2-${{ github.run_number }}" app/build/outputs/apk/debug/app-debug.apk \
+            --title "Guia Config V2 #${{ github.run_number }}" \
+            --notes "Guia Config V2, versão 2.${{ github.run_number }}. Baixe o app-debug.apk e instale."
